@@ -37,6 +37,7 @@ from .validation import (
     school_holiday_active,
     validate_school_holidays,
     school_holiday_refresh_due,
+    vacation_mode_active,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,7 +101,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self.schedule(),
             now,
             options.get(CONF_ECO, 17),
-            self.vacation or self._school_holidays_active,
+            vacation_mode_active(self.vacation, self._school_holidays_active),
             options.get(CONF_VACATION_TEMP, 16),
         )
 
@@ -112,7 +113,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self.schedule(),
             now,
             options.get(CONF_ECO, 17),
-            self.vacation or self._school_holidays_active,
+            vacation_mode_active(self.vacation, self._school_holidays_active),
             options.get(CONF_VACATION_TEMP, 16),
         )
 
