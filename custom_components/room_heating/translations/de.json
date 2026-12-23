@@ -43,12 +43,15 @@
           "day_3": "Donnerstag",
           "day_4": "Freitag",
           "day_5": "Samstag",
-          "day_6": "Sonntag"
+          "day_6": "Sonntag",
+          "school_holidays_enabled": "Automatische Schulferien berücksichtigen (optional)",
+          "school_holidays_state": "Bundesland für Schulferien"
         }
       }
     },
     "error": {
-      "invalid_schedule": "Der Wochenplan ist ungültig."
+      "invalid_schedule": "Der Wochenplan ist ungültig.",
+      "school_holidays_state_required": "Bitte wähle ein Bundesland aus, wenn die automatische Ferienfunktion aktiviert ist."
     }
   }
 }
