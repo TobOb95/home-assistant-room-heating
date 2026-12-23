@@ -17,6 +17,7 @@ _SPEC.loader.exec_module(_VALIDATION)
 validate_schedule = _VALIDATION.validate_schedule
 target_for_schedule = _VALIDATION.target_for_schedule
 temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
+trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -118,3 +119,45 @@ class TemperatureDeviationDiagnosticTests(unittest.TestCase):
         message, warning = temperature_deviation_diagnostic(-1.5, 0)
         self.assertIn("beobachtet", message)
         self.assertFalse(warning)
+
+
+
+class TrvTemperatureSourceDiagnosticTests(unittest.TestCase):
+    def test_remote_temperature_is_healthy(self):
+        self.assertEqual(
+            trv_temperature_source_warnings([
+                {"entity_id": "select.trv", "name": "TRV Küche", "state": "remote_temperature"},
+            ]),
+            [],
+        )
+
+    def test_internal_sensor_fallback_warns(self):
+        warnings = trv_temperature_source_warnings([
+            {"entity_id": "select.trv", "name": "TRV Küche", "state": "local_temperature"},
+        ])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("TRV Küche", warnings[0])
+        self.assertIn("local_temperature", warnings[0])
+
+    def test_external_source_offline_warns(self):
+        warnings = trv_temperature_source_warnings([
+            {"entity_id": "select.trv", "name": "TRV Esszimmer", "state": "remote_source_offline"},
+        ])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("remote_source_offline", warnings[0])
+
+    def test_unavailable_selector_warns(self):
+        warnings = trv_temperature_source_warnings([
+            {"entity_id": "select.trv", "name": "TRV Wohnzimmer", "state": "unavailable"},
+        ])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("nicht verfügbar", warnings[0])
+
+    def test_multiple_trvs_only_report_the_affected_devices(self):
+        warnings = trv_temperature_source_warnings([
+            {"entity_id": "select.kueche", "name": "TRV Küche", "state": "remote_temperature"},
+            {"entity_id": "select.esszimmer", "name": "TRV Esszimmer", "state": "remote_source_offline"},
+            {"entity_id": "select.wohnzimmer", "name": "TRV Wohnzimmer", "state": "remote_temperature"},
+        ])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("TRV Esszimmer", warnings[0])
