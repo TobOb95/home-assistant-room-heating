@@ -39,6 +39,7 @@ from .validation import (
     validate_school_holidays,
     school_holiday_refresh_due,
     vacation_mode_active,
+    target_needs_update,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -387,12 +388,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic = f"{diagnostic}; {battery_message}" if diagnostic_warning else battery_message
                 diagnostic_warning = True
 
-            if (
-                self.last_target is None
-                or abs(self.last_target - target) >= 0.1
-                or not isinstance(current_target, (int, float))
-                or abs(float(current_target) - target) >= 0.1
-            ):
+            if target_needs_update(self.last_target, current_target, target):
                 await self.hass.services.async_call(
                     "climate",
                     "set_temperature",
