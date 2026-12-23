@@ -13,6 +13,7 @@ from .const import (
     CONF_CLIMATE,
     CONF_ECO,
     CONF_SCHEDULE,
+    CONF_TRV_SENSOR_SELECTORS,
     CONF_VACATION,
     CONF_VACATION_TEMP,
     DEFAULT_SCHEDULE,
@@ -199,6 +200,36 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 self._deviation_direction = None
                 self._deviation_target = None
 
+            trv_sensor_status = []
+            for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
+                selector_state = self.hass.states.get(selector_entity)
+                friendly_name = (
+                    selector_state.attributes.get("friendly_name", selector_entity)
+                    if selector_state is not None
+                    else selector_entity
+                )
+                selector_value = (
+                    selector_state.state
+                    if selector_state is not None
+                    else "unavailable"
+                )
+                trv_sensor_status.append({
+                    "entity_id": selector_entity,
+                    "state": selector_value,
+                    "name": friendly_name,
+                })
+                if selector_value in ("remote_source_offline", "local_temperature"):
+                    message = (
+                        f"TRV-Temperaturquelle gestört: {friendly_name} "
+                        f"({selector_value})"
+                    )
+                    diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
+                    diagnostic_warning = True
+                elif selector_value in ("unknown", "unavailable"):
+                    message = f"TRV-Temperaturquellen-Status nicht verfügbar: {friendly_name}"
+                    diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
+                    diagnostic_warning = True
+
             if battery_level is not None and battery_level <= 20:
                 battery_message = f"TRV-Batterie niedrig: {battery_level:.0f} %"
                 diagnostic = f"{diagnostic}; {battery_message}" if diagnostic_warning else battery_message
@@ -232,6 +263,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "heating_blocked_by": heating_blocked_by,
                 "hvac_action": hvac_action,
                 "battery_level": battery_level,
+                "trv_temperature_sources": trv_sensor_status,
             })
             self.status = status
 
