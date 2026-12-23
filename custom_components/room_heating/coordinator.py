@@ -7,6 +7,7 @@ import logging
 
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.script import Script
 
 from .const import (
     CONF_BATTERY,
@@ -14,6 +15,9 @@ from .const import (
     CONF_ECO,
     CONF_SCHEDULE,
     CONF_TRV_SENSOR_SELECTORS,
+    CONF_NOTIFY_HA_ACTION,
+    CONF_NOTIFY_MOBILE_ACTION,
+    CONF_NOTIFY_ALEXA_ACTION,
     CONF_VACATION,
     CONF_VACATION_TEMP,
     DEFAULT_SCHEDULE,
@@ -49,6 +53,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self._deviation_since = None
         self._deviation_direction = None
         self._deviation_target = None
+        self._last_diagnostic_warning = False
 
     @property
     def opts(self):
@@ -116,6 +121,41 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self.manual_context = self._target_context()
         await self.async_update()
 
+    async def _async_notify_diagnostic(self, warning, message, current_temperature=None, target=None):
+        """Run configured notification action sequences once when a warning starts."""
+        if not warning:
+            self._last_diagnostic_warning = False
+            return
+        if self._last_diagnostic_warning:
+            return
+        self._last_diagnostic_warning = True
+
+        variables = {
+            "room_name": self.entry.data.get("room_name", self.entry.title),
+            "message": message,
+            "diagnostic": message,
+            "current_temperature": current_temperature,
+            "target_temperature": target,
+        }
+        for key, label in (
+            (CONF_NOTIFY_HA_ACTION, "Home Assistant"),
+            (CONF_NOTIFY_MOBILE_ACTION, "mobile"),
+            (CONF_NOTIFY_ALEXA_ACTION, "Alexa"),
+        ):
+            sequence = self.opts.get(key) or []
+            if not sequence:
+                continue
+            try:
+                script = Script(
+                    self.hass,
+                    sequence,
+                    f"Room Heating {label} notification",
+                    "room_heating",
+                )
+                await script.async_run(variables=variables)
+            except Exception:
+                _LOGGER.exception("Could not run %s notification action", label)
+
     async def async_update(self, now=None):
         now = now or dt_util.now()
         scheduled_target, status = self.target_temperature(now)
@@ -139,6 +179,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "diagnostic": diagnostic,
                 "diagnostic_warning": diagnostic_warning,
             })
+            await self._async_notify_diagnostic(diagnostic_warning, diagnostic, target=target)
             return
 
         try:
@@ -271,6 +312,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "trv_temperature_sources": trv_sensor_status,
             })
             self.status = status
+            await self._async_notify_diagnostic(
+                diagnostic_warning, diagnostic, current_temperature, target
+            )
 
         except Exception:
             _LOGGER.exception(
