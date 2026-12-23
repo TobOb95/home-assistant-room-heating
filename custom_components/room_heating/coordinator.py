@@ -40,6 +40,7 @@ from .validation import (
     school_holiday_refresh_due,
     vacation_mode_active,
     target_needs_update,
+    clamp_target_temperature,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -281,8 +282,14 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             await self._async_notify_diagnostic(diagnostic_warning, diagnostic, target=target)
             return
 
+        requested_target = target
         current_temperature = None
         try:
+            target, target_limited = clamp_target_temperature(
+                target,
+                state.attributes.get("min_temp"),
+                state.attributes.get("max_temp"),
+            )
             current_target = state.attributes.get("temperature")
             current_temperature = state.attributes.get("current_temperature")
             battery_entity = self.opts.get(CONF_BATTERY)
@@ -310,6 +317,13 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             )
             diagnostic = "Keine Auffälligkeit"
             diagnostic_warning = False
+            if target_limited:
+                diagnostic = (
+                    f"Gewünschte Solltemperatur {float(requested_target):.1f} °C "
+                    f"liegt außerhalb des Thermostatbereichs; verwendet werden "
+                    f"{target:.1f} °C"
+                )
+                diagnostic_warning = True
 
             if heating_blocked_by:
                 self._deviation_since = None
