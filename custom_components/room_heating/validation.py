@@ -87,6 +87,29 @@ def target_for_schedule(
     return float(eco_temperature), "eco"
 
 
+def schedule_context(schedule, now: datetime, eco_temperature: float, vacation: bool = False, vacation_temperature: float = 16):
+    """Identify the active schedule slot, including each distinct eco interval."""
+    if vacation:
+        return ("vacation", float(vacation_temperature))
+
+    periods = [
+        period for period in schedule.get(str(now.weekday()), [])
+        if period.get("enabled", True)
+    ]
+    current_time = now.strftime("%H:%M")
+    ended_periods = 0
+    for index, period in enumerate(periods):
+        if period["start"] <= current_time < period["end"]:
+            return (
+                "comfort", now.weekday(), index, period["start"], period["end"],
+                float(period["temperature"]),
+            )
+        if period["end"] <= current_time:
+            ended_periods += 1
+
+    return ("eco", now.weekday(), ended_periods, float(eco_temperature))
+
+
 def temperature_deviation_diagnostic(deviation, elapsed_minutes):
     """Describe a sustained temperature deviation in either direction."""
     if abs(deviation) < 1.5:
