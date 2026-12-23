@@ -19,6 +19,7 @@ target_for_schedule = _VALIDATION.target_for_schedule
 temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
 thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnostic
+diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -162,6 +163,19 @@ class TrvTemperatureSourceDiagnosticTests(unittest.TestCase):
         ])
         self.assertEqual(len(warnings), 1)
         self.assertIn("TRV Esszimmer", warnings[0])
+
+
+
+class DiagnosticNotificationEdgeTests(unittest.TestCase):
+    def test_notifies_when_warning_starts(self):
+        self.assertTrue(diagnostic_warning_started(False, True))
+
+    def test_does_not_repeat_while_warning_remains_active(self):
+        self.assertFalse(diagnostic_warning_started(True, True))
+
+    def test_does_not_notify_when_no_warning_is_active(self):
+        self.assertFalse(diagnostic_warning_started(False, False))
+        self.assertFalse(diagnostic_warning_started(True, False))
 
 
 
