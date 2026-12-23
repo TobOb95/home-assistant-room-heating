@@ -114,6 +114,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                 CONF_COMFORT: float(user_input[CONF_COMFORT]),
                 CONF_ECO: float(user_input[CONF_ECO]),
                 CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
+                CONF_VACATION: bool(current.get(CONF_VACATION, False)),
                 CONF_SCHEDULE: parsed,
             })
         return self.async_show_form(step_id="init", data_schema=self._schema(current, schedule))
