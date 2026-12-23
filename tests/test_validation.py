@@ -214,13 +214,13 @@ class ThermostatAvailabilityDiagnosticTests(unittest.TestCase):
     def test_unavailable_thermostat_warns(self):
         self.assertEqual(
             thermostat_availability_diagnostic("unavailable"),
-            ("Better Thermostat nicht verfügbar", True),
+            ("Thermostat nicht verfügbar", True),
         )
 
     def test_missing_thermostat_warns(self):
         self.assertEqual(
             thermostat_availability_diagnostic(None),
-            ("Better Thermostat nicht verfügbar", True),
+            ("Thermostat nicht verfügbar", True),
         )
 
     def test_heating_block_warns(self):
