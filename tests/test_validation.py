@@ -20,6 +20,7 @@ temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
 thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnostic
 diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
+schedule_context = _VALIDATION.schedule_context
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -93,6 +94,36 @@ class ValidateScheduleTests(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError):
             validate_schedule("{")
 
+
+
+class ScheduleContextTests(unittest.TestCase):
+    def setUp(self):
+        self.schedule = validate_schedule({"0": [
+            {"start": "06:00", "end": "08:00", "temperature": 21},
+            {"start": "17:00", "end": "22:00", "temperature": 20},
+        ]})
+
+    def test_manual_override_context_changes_at_comfort_and_eco_boundaries(self):
+        before_first = schedule_context(self.schedule, datetime(2026, 10, 12, 5, 59), 17)
+        morning = schedule_context(self.schedule, datetime(2026, 10, 12, 6, 0), 17)
+        between = schedule_context(self.schedule, datetime(2026, 10, 12, 8, 0), 17)
+        evening = schedule_context(self.schedule, datetime(2026, 10, 12, 17, 0), 17)
+        after_evening = schedule_context(self.schedule, datetime(2026, 10, 12, 22, 0), 17)
+
+        self.assertNotEqual(before_first, morning)
+        self.assertNotEqual(morning, between)
+        self.assertNotEqual(between, evening)
+        self.assertNotEqual(evening, after_evening)
+
+    def test_eco_context_changes_on_new_weekday(self):
+        monday = schedule_context(self.schedule, datetime(2026, 10, 12, 12, 0), 17)
+        tuesday = schedule_context(self.schedule, datetime(2026, 10, 13, 12, 0), 17)
+        self.assertNotEqual(monday, tuesday)
+
+    def test_vacation_context_is_stable(self):
+        first = schedule_context(self.schedule, datetime(2026, 10, 12, 12, 0), 17, True, 16)
+        later = schedule_context(self.schedule, datetime(2026, 10, 13, 20, 0), 17, True, 16)
+        self.assertEqual(first, later)
 
 
 class TemperatureDeviationDiagnosticTests(unittest.TestCase):
