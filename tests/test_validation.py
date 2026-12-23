@@ -16,6 +16,7 @@ _VALIDATION = module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_VALIDATION)
 validate_schedule = _VALIDATION.validate_schedule
 build_options_payload = _VALIDATION.build_options_payload
+validate_room_name = _VALIDATION.validate_room_name
 target_for_schedule = _VALIDATION.target_for_schedule
 temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
@@ -28,6 +29,23 @@ school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
 vacation_mode_active = _VALIDATION.vacation_mode_active
 validate_school_holidays = _VALIDATION.validate_school_holidays
+
+
+class ValidateRoomNameTests(unittest.TestCase):
+    def test_trims_whitespace(self):
+        self.assertEqual(validate_room_name("  Esszimmer  "), "Esszimmer")
+
+    def test_rejects_blank_name(self):
+        with self.assertRaises(ValueError):
+            validate_room_name("   ")
+
+    def test_rejects_non_text_name(self):
+        with self.assertRaises(ValueError):
+            validate_room_name(None)
+
+    def test_rejects_name_longer_than_64_characters(self):
+        with self.assertRaises(ValueError):
+            validate_room_name("R" * 65)
 
 
 class OptionsPayloadTests(unittest.TestCase):
