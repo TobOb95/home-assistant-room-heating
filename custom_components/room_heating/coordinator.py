@@ -280,6 +280,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             await self._async_notify_diagnostic(diagnostic_warning, diagnostic, target=target)
             return
 
+        current_temperature = None
         try:
             current_target = state.attributes.get("temperature")
             current_temperature = state.attributes.get("current_temperature")
