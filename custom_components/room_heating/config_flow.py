@@ -58,6 +58,7 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         schema = vol.Schema({
             vol.Required("room_name"): str,
             vol.Required(CONF_CLIMATE): _better_thermostat_selector(),
+            vol.Optional(CONF_BATTERY): _battery_sensor_selector(),
             vol.Required(CONF_COMFORT, default=21.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=17.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
         })
@@ -93,11 +94,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
     def _schema(self, current, schedule):
         fields = {
             vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _better_thermostat_selector(),
-            vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    filter=[{"integration": "mqtt", "domain": "sensor", "device_class": "battery"}]
-                )
-            ),
+            vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): _battery_sensor_selector(),
             vol.Required(CONF_COMFORT, default=current.get(CONF_COMFORT, 21.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
