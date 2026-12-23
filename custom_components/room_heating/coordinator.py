@@ -1,7 +1,7 @@
 """Schedule engine for Room Heating Scheduler."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import logging
 
@@ -39,6 +39,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self.manual_target = None
         self.manual_context = None
         self.status = "unknown"
+        self._large_deviation_since = None
 
     @property
     def opts(self):
@@ -128,6 +129,38 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
         try:
             current_target = state.attributes.get("temperature")
+            current_temperature = state.attributes.get("current_temperature")
+            heating_blocked_by = state.attributes.get("heating_blocked_by")
+            hvac_action = state.attributes.get("hvac_action")
+            deviation = (
+                round(float(current_temperature) - float(target), 1)
+                if isinstance(current_temperature, (int, float))
+                else None
+            )
+            diagnostic = "Keine Auffälligkeit"
+            diagnostic_warning = False
+
+            if heating_blocked_by:
+                diagnostic = f"Heizung blockiert: {heating_blocked_by}"
+            elif current_temperature is None:
+                diagnostic = "Raumtemperatur von Better Thermostat nicht verfügbar"
+                diagnostic_warning = True
+            elif not 5 <= float(current_temperature) <= 40:
+                diagnostic = "Unplausibler Raumtemperaturwert"
+                diagnostic_warning = True
+            elif abs(deviation) >= 8:
+                if self._large_deviation_since is None:
+                    self._large_deviation_since = now
+                if now - self._large_deviation_since >= timedelta(minutes=10):
+                    diagnostic = (
+                        f"Ungewöhnlich große Temperaturabweichung: {deviation:+.1f} °C"
+                    )
+                    diagnostic_warning = True
+                else:
+                    diagnostic = "Große Temperaturabweichung – Prüfung läuft"
+            else:
+                self._large_deviation_since = None
+
             if (
                 self.last_target is None
                 or abs(self.last_target - target) >= 0.1
@@ -149,6 +182,12 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "target": target,
                 "status": status,
                 "manual_override": self.manual_target is not None,
+                "current_temperature": current_temperature,
+                "temperature_deviation": deviation,
+                "diagnostic": diagnostic,
+                "diagnostic_warning": diagnostic_warning,
+                "heating_blocked_by": heating_blocked_by,
+                "hvac_action": hvac_action,
             })
             self.status = status
 
