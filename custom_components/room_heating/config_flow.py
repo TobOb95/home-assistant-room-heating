@@ -103,7 +103,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                 )
             return self.async_create_entry(data={
                 CONF_CLIMATE: user_input[CONF_CLIMATE],
-                **({CONF_BATTERY: user_input[CONF_BATTERY]} if user_input.get(CONF_BATTERY) else {}),
+                # Persist None explicitly so an optional battery sensor can be cleared\n                # even when it was originally saved in config-entry data.\n                CONF_BATTERY: user_input.get(CONF_BATTERY),
                 CONF_TRV_SENSOR_SELECTORS: user_input.get(CONF_TRV_SENSOR_SELECTORS, []),
                 CONF_COMFORT: float(user_input[CONF_COMFORT]),
                 CONF_ECO: float(user_input[CONF_ECO]),
