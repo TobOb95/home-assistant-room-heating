@@ -164,6 +164,30 @@ def battery_sensor_warning(entity_id, state):
     return None
 
 
+def validate_school_holidays(payload, state_code):
+    """Keep only well-formed holiday periods for the selected federal state."""
+    if not isinstance(payload, list):
+        raise ValueError("School holiday response must be a list")
+
+    valid = []
+    for holiday in payload:
+        if not isinstance(holiday, dict):
+            continue
+        if holiday.get("bundesland") != state_code.upper():
+            continue
+        try:
+            start = datetime.strptime(holiday["start"], "%Y-%m-%d").date()
+            end = datetime.strptime(holiday["ende"], "%Y-%m-%d").date()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if end < start:
+            continue
+        valid.append({"start": start.isoformat(), "ende": end.isoformat()})
+    if payload and not valid:
+        raise ValueError("No valid school holiday periods for selected state")
+    return valid
+
+
 def school_holiday_active(holidays, current_date):
     """Return whether current_date falls within any valid inclusive holiday period."""
     for holiday in holidays:
