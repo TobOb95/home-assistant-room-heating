@@ -151,8 +151,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     sequence,
                     f"Room Heating {label} notification",
                     "room_heating",
+                    variables=variables,
                 )
-                await script.async_run(variables=variables)
+                await script.async_run()
             except Exception:
                 _LOGGER.exception("Could not run %s notification action", label)
 
