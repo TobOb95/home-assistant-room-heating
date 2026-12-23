@@ -71,9 +71,9 @@ Ab Home Assistant 2026.6 kann der Karteneditor außerdem einen passenden Raum vo
 
 ## Diagnose und TRV-Batterie
 
-In den Room-Heating-Einstellungen kannst du die Better-Thermostat-Climate-Entität auswählen. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Abweichung von mindestens 8 °C wird erst nach zehn Minuten als auffällig gemeldet. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
+In den Room-Heating-Einstellungen kannst du die Better-Thermostat-Climate-Entität auswählen. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Soll-Ist-Abweichung von mindestens 1,5 °C wird zunächst beobachtet und nach 15 Minuten als auffällig gemeldet. Dabei werden beide Richtungen unterschieden: ein Raum, der deutlich wärmer als gewünscht ist, und ein Raum, der die Solltemperatur nicht erreicht. Der Beobachtungszeitraum beginnt bei einem Richtungswechsel oder einer Änderung des Sollwerts erneut. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
 
-Optional kannst du in den Einstellungen den Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
+Optional kannst du in den Einstellungen einen als Batterie-Sensor klassifizierten Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
 
 ## Zeitplan und Temperaturen
 
