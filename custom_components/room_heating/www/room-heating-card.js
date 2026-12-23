@@ -297,7 +297,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     const profileLabels = {
       comfort: "Komfortphase",
       eco: "Eco-Zeit",
-      vacation: "Urlaubsmodus aktiv",
+      vacation: "Ferien-/Urlaubsmodus aktiv",
       unavailable: "Thermostat nicht verfügbar",
       error: "Fehler bei der Sollwertübergabe",
       unknown: "Zeitplanstatus unbekannt",
