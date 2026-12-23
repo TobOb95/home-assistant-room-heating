@@ -19,7 +19,8 @@
     },
     "error": {
       "invalid_schedule": "Der Wochenplan ist ungültig.",
-      "invalid_climate": "Bitte eine Climate-Entität auswählen."
+      "invalid_climate": "Bitte eine Climate-Entität auswählen.",
+      "invalid_room_name": "Bitte einen Raumnamen mit 1 bis 64 Zeichen eingeben."
     }
   },
   "options": {
