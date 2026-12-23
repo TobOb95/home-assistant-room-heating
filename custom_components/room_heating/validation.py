@@ -165,7 +165,7 @@ def battery_sensor_warning(entity_id, state):
 
 
 def thermostat_availability_diagnostic(state, heating_blocked_by=None):
-    """Return a warning for an unavailable or blocked Better Thermostat."""
+    """Return a warning for an unavailable thermostat or an active heating block."""
     if state in (None, "unknown", "unavailable"):
         return "Thermostat nicht verfügbar", True
     if heating_blocked_by:
