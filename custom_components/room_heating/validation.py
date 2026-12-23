@@ -5,6 +5,18 @@ import json
 from datetime import datetime, timedelta
 
 
+def validate_room_name(value):
+    """Normalize a room name and reject blank or excessively long names."""
+    if not isinstance(value, str):
+        raise ValueError("room name must be text")
+    name = value.strip()
+    if not name:
+        raise ValueError("room name cannot be blank")
+    if len(name) > 64:
+        raise ValueError("room name must be 64 characters or fewer")
+    return name
+
+
 def build_options_payload(user_input, current, parsed_schedule):
     """Build a complete options payload while preserving independent vacation mode."""
     return {
