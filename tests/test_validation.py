@@ -28,7 +28,31 @@ schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
 vacation_mode_active = _VALIDATION.vacation_mode_active
+target_needs_update = _VALIDATION.target_needs_update
 validate_school_holidays = _VALIDATION.validate_school_holidays
+
+
+
+class TargetNeedsUpdateTests(unittest.TestCase):
+    def test_sends_initial_target(self):
+        self.assertTrue(target_needs_update(None, 20, 20))
+
+    def test_skips_when_current_and_last_targets_match(self):
+        self.assertFalse(target_needs_update(20, 20.05, 20))
+
+    def test_updates_when_target_changes(self):
+        self.assertTrue(target_needs_update(19, 20, 20))
+
+    def test_updates_when_thermostat_target_differs(self):
+        self.assertTrue(target_needs_update(20, 18, 20))
+
+    def test_accepts_numeric_string_from_climate_attributes(self):
+        self.assertFalse(target_needs_update(20, "20.0", 20))
+
+    def test_updates_for_missing_or_invalid_values(self):
+        for value in (None, "unknown", "unavailable", float("nan"), float("inf")):
+            with self.subTest(value=value):
+                self.assertTrue(target_needs_update(20, value, 20))
 
 
 class ValidateRoomNameTests(unittest.TestCase):
