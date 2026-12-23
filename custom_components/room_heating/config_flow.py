@@ -29,12 +29,10 @@ def _schedule_text(schedule, day):
     return json.dumps(schedule.get(day, []), ensure_ascii=False, separators=(",", ":"))
 
 
-def _better_thermostat_selector():
-    """Only offer climate entities created by the Better Thermostat integration."""
+def _climate_selector():
+    """Offer any Home Assistant climate entity."""
     return selector.EntitySelector(
-        selector.EntitySelectorConfig(
-            filter=[{"integration": "better_thermostat", "domain": "climate"}]
-        )
+        selector.EntitySelectorConfig(domain="climate")
     )
 
 
@@ -77,7 +75,7 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema({
             vol.Required("room_name"): str,
-            vol.Required(CONF_CLIMATE): _better_thermostat_selector(),
+            vol.Required(CONF_CLIMATE): _climate_selector(),
             vol.Optional(CONF_BATTERY): _battery_sensor_selector(),
             vol.Optional(CONF_TRV_SENSOR_SELECTORS): _trv_sensor_selector(),
             vol.Optional(CONF_NOTIFY_HA_ACTION): selector.ActionSelector(),
@@ -122,7 +120,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
 
     def _schema(self, current, schedule):
         fields = {
-            vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _better_thermostat_selector(),
+            vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _climate_selector(),
             vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): _battery_sensor_selector(),
             vol.Optional(CONF_TRV_SENSOR_SELECTORS, default=current.get(CONF_TRV_SENSOR_SELECTORS, [])): _trv_sensor_selector(),
             vol.Optional(CONF_NOTIFY_HA_ACTION, default=current.get(CONF_NOTIFY_HA_ACTION, [])): selector.ActionSelector(),
