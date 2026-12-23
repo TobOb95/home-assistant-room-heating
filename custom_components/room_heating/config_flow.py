@@ -7,7 +7,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 
 from .const import (
-    CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE,
+    CONF_BATTERY, CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE,
     CONF_VACATION_TEMP, DEFAULT_SCHEDULE, DOMAIN
 )
 from .validation import validate_schedule
@@ -82,6 +82,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                 )
             return self.async_create_entry(data={
                 CONF_CLIMATE: user_input[CONF_CLIMATE],
+                **({CONF_BATTERY: user_input[CONF_BATTERY]} if user_input.get(CONF_BATTERY) else {}),
                 CONF_COMFORT: float(user_input[CONF_COMFORT]),
                 CONF_ECO: float(user_input[CONF_ECO]),
                 CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
@@ -92,6 +93,11 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
     def _schema(self, current, schedule):
         fields = {
             vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _better_thermostat_selector(),
+            vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): selector.EntitySelector(
+                selector.EntitySelectorConfig(
+                    filter=[{"integration": "mqtt", "domain": "sensor", "device_class": "battery"}]
+                )
+            ),
             vol.Required(CONF_COMFORT, default=current.get(CONF_COMFORT, 21.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
