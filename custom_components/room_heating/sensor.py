@@ -44,6 +44,7 @@ class TargetSensor(Base):
             "school_holidays_enabled": o.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False),
             "school_holidays_state": o.get(CONF_SCHOOL_HOLIDAYS_STATE),
             "school_holidays_active": bool((self.coordinator.data or {}).get("school_holidays_active", False)),
+            "school_holidays_source": "https://schulferiendaten.de/",
             "schedule_status": self.coordinator.status,
             "manual_override": bool((self.coordinator.data or {}).get("manual_override", False)),
             "schedule": self.coordinator.schedule(),
