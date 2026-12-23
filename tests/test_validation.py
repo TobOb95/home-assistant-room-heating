@@ -16,6 +16,7 @@ _VALIDATION = module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_VALIDATION)
 validate_schedule = _VALIDATION.validate_schedule
 target_for_schedule = _VALIDATION.target_for_schedule
+temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -88,3 +89,32 @@ class ValidateScheduleTests(unittest.TestCase):
     def test_rejects_invalid_json(self):
         with self.assertRaises(json.JSONDecodeError):
             validate_schedule("{")
+
+
+
+class TemperatureDeviationDiagnosticTests(unittest.TestCase):
+    def test_no_warning_below_threshold(self):
+        self.assertEqual(
+            temperature_deviation_diagnostic(1.4, 60),
+            ("Keine Auffälligkeit", False),
+        )
+
+    def test_observes_warm_room_before_timeout(self):
+        message, warning = temperature_deviation_diagnostic(2.0, 14.9)
+        self.assertIn("beobachtet", message)
+        self.assertFalse(warning)
+
+    def test_warns_when_room_is_too_warm(self):
+        message, warning = temperature_deviation_diagnostic(2.0, 15)
+        self.assertIn("zu warm", message)
+        self.assertTrue(warning)
+
+    def test_warns_when_room_is_too_cold(self):
+        message, warning = temperature_deviation_diagnostic(-2.0, 15)
+        self.assertIn("nicht erreicht", message)
+        self.assertTrue(warning)
+
+    def test_exact_threshold_is_observed(self):
+        message, warning = temperature_deviation_diagnostic(-1.5, 0)
+        self.assertIn("beobachtet", message)
+        self.assertFalse(warning)
