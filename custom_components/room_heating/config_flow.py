@@ -37,6 +37,15 @@ def _better_thermostat_selector():
     )
 
 
+def _battery_sensor_selector():
+    """Allow selecting a battery percentage sensor from Zigbee2MQTT or another source."""
+    return selector.EntitySelector(
+        selector.EntitySelectorConfig(
+            filter=[{"domain": "sensor"}]
+        )
+    )
+
+
 class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
