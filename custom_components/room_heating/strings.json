@@ -19,7 +19,8 @@
     },
     "error": {
       "invalid_schedule": "The weekly schedule is invalid.",
-      "invalid_climate": "Please select a climate entity."
+      "invalid_climate": "Please select a climate entity.",
+      "invalid_room_name": "Enter a room name of 1 to 64 characters."
     }
   },
   "options": {
