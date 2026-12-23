@@ -17,13 +17,25 @@ DAY_NAMES = {
     "3": "Donnerstag", "4": "Freitag", "5": "Samstag", "6": "Sonntag"
 }
 
+
 def _schedule_from_input(user_input):
     return validate_schedule({
         day: json.loads(user_input[f"day_{day}"]) for day in DAY_NAMES
     })
 
+
 def _schedule_text(schedule, day):
     return json.dumps(schedule.get(day, []), ensure_ascii=False, separators=(",", ":"))
+
+
+def _better_thermostat_selector():
+    """Only offer climate entities created by the Better Thermostat integration."""
+    return selector.EntitySelector(
+        selector.EntitySelectorConfig(
+            filter=[{"integration": "better_thermostat", "domain": "climate"}]
+        )
+    )
+
 
 class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
@@ -45,9 +57,7 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema({
             vol.Required("room_name"): str,
-            vol.Required(CONF_CLIMATE): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="climate")
-            ),
+            vol.Required(CONF_CLIMATE): _better_thermostat_selector(),
             vol.Required(CONF_COMFORT, default=21.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=17.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
         })
@@ -56,6 +66,7 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     def async_get_options_flow(config_entry):
         return RoomHeatingOptionsFlow(config_entry)
+
 
 class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
@@ -70,6 +81,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                     errors={"base": "invalid_schedule"}
                 )
             return self.async_create_entry(data={
+                CONF_CLIMATE: user_input[CONF_CLIMATE],
                 CONF_COMFORT: float(user_input[CONF_COMFORT]),
                 CONF_ECO: float(user_input[CONF_ECO]),
                 CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
@@ -79,6 +91,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
 
     def _schema(self, current, schedule):
         fields = {
+            vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _better_thermostat_selector(),
             vol.Required(CONF_COMFORT, default=current.get(CONF_COMFORT, 21.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
