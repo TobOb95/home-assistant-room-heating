@@ -12,7 +12,7 @@ Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und e
 
 - Wochenpläne mit mehreren Heizphasen pro Tag
 - Komfort-, Eco- und Urlaubstemperatur pro Raum
-- Urlaubsmodus mit Statusanzeige
+- Manueller Urlaubsmodus und automatische Schulferien je Raum und Bundesland
 - Ist-Temperatur, Thermostat-Sollwert, Heizbetrieb und aktive Zeitplanphase auf der Karte
 - Solltemperatur direkt auf der Karte mit Plus/Minus anpassen (temporär bis zum nächsten Zeitplanwechsel)
 - Fensterstatus und Heizsperren aus Better Thermostat anzeigen
@@ -74,6 +74,14 @@ Ab Home Assistant 2026.6 kann der Karteneditor außerdem einen passenden Raum vo
 In den Room-Heating-Einstellungen kannst du jede Climate-Entität in Home Assistant auswählen. Room Heating übergibt den Zeitplan-Sollwert an diese Entität. Better-Thermostat-spezifische Angaben wie `heating_blocked_by` werden zusätzlich ausgewertet, wenn die ausgewählte Entität sie bereitstellt. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Soll-Ist-Abweichung von mindestens 1,5 °C wird zunächst beobachtet und nach 15 Minuten als auffällig gemeldet. Dabei werden beide Richtungen unterschieden: ein Raum, der deutlich wärmer als gewünscht ist, und ein Raum, der die Solltemperatur nicht erreicht. Der Beobachtungszeitraum beginnt bei einem Richtungswechsel oder einer Änderung des Sollwerts erneut. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
 
 Optional kannst du in den Einstellungen einen als Batterie-Sensor klassifizierten Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
+
+## Automatische Schulferien
+
+In den Einstellungen jedes Raums kannst du **Automatische Schulferien berücksichtigen** aktivieren und eines der 16 deutschen Bundesländer auswählen. Während eines gemeldeten Schulferienzeitraums verwendet dieser Raum automatisch die eingestellte Urlaubstemperatur. Nach dem letzten Ferientag kehrt Room Heating zum normalen Wochenplan zurück. Der manuelle Urlaubsmodus bleibt zusätzlich verfügbar.
+
+Die Ferien werden über die öffentliche JSON-API von [schulferiendaten.de](https://schulferiendaten.de/) abgerufen und lokal zwischengespeichert. Room Heating fragt die Daten höchstens einmal täglich ab; nach einem Abruffehler wird frühestens nach sechs Stunden erneut versucht. Wenn die Datenquelle nicht erreichbar ist und noch keine gültigen Daten vorliegen, wird **kein** automatischer Ferienmodus aktiviert. Bereits geladene Daten bleiben bei einem vorübergehenden Ausfall nutzbar. Die API deckt veröffentlichte Termine für 2025 bis 2030 ab; noch nicht festgelegte Ferien sind nicht enthalten. Einzelne bewegliche Ferientage einer Schule können fehlen.
+
+**Datenquelle:** [Schulferien-Daten von schulferiendaten.de](https://schulferiendaten.de/). Die API erlaubt private und kommerzielle Nutzung mit sichtbarer Quellenangabe. Die Termine erfolgen ohne Gewähr; maßgeblich sind die Veröffentlichungen der jeweiligen Kultusministerien.
 
 ## Zeitplan und Temperaturen
 
