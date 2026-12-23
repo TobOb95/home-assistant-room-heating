@@ -25,6 +25,7 @@ from .const import (
 from .validation import validate_schedule
 from .validation import (
     target_for_schedule,
+    schedule_context,
     temperature_deviation_diagnostic,
     trv_temperature_source_warnings,
     thermostat_availability_diagnostic,
@@ -95,26 +96,13 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         """Identify the current schedule slot so manual changes expire at its end."""
         now = now or dt_util.now()
         options = self.opts
-        if self.vacation:
-            return ("vacation", float(options.get(CONF_VACATION_TEMP, 16)))
-
-        day_periods = self.schedule().get(str(now.weekday()), [])
-        current_time = now.strftime("%H:%M")
-        for index, period in enumerate(day_periods):
-            if (
-                period.get("enabled", True)
-                and period["start"] <= current_time < period["end"]
-            ):
-                return (
-                    "comfort",
-                    now.weekday(),
-                    index,
-                    period["start"],
-                    period["end"],
-                    float(period["temperature"]),
-                )
-
-        return ("eco", float(options.get(CONF_ECO, 17)))
+        return schedule_context(
+            self.schedule(),
+            now,
+            options.get(CONF_ECO, 17),
+            self.vacation,
+            options.get(CONF_VACATION_TEMP, 16),
+        )
 
     async def async_set_manual_temperature(self, temperature):
         """Apply a temporary target until the active schedule slot changes."""
