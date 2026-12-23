@@ -8,7 +8,8 @@ from homeassistant.helpers import selector
 
 from .const import (
     CONF_BATTERY, CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE,
-    CONF_VACATION_TEMP, CONF_TRV_SENSOR_SELECTORS, DEFAULT_SCHEDULE, DOMAIN
+    CONF_VACATION_TEMP, CONF_TRV_SENSOR_SELECTORS, CONF_NOTIFY_HA_ACTION,
+    CONF_NOTIFY_MOBILE_ACTION, CONF_NOTIFY_ALEXA_ACTION, DEFAULT_SCHEDULE, DOMAIN
 )
 from .validation import validate_schedule
 
@@ -79,6 +80,9 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_CLIMATE): _better_thermostat_selector(),
             vol.Optional(CONF_BATTERY): _battery_sensor_selector(),
             vol.Optional(CONF_TRV_SENSOR_SELECTORS): _trv_sensor_selector(),
+            vol.Optional(CONF_NOTIFY_HA_ACTION): selector.ActionSelector(),
+            vol.Optional(CONF_NOTIFY_MOBILE_ACTION): selector.ActionSelector(),
+            vol.Optional(CONF_NOTIFY_ALEXA_ACTION): selector.ActionSelector(),
             vol.Required(CONF_COMFORT, default=21.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=17.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
         })
@@ -105,6 +109,9 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                 CONF_CLIMATE: user_input[CONF_CLIMATE],
                 # Persist None explicitly so an optional battery sensor can be cleared\n                # even when it was originally saved in config-entry data.\n                CONF_BATTERY: user_input.get(CONF_BATTERY),
                 CONF_TRV_SENSOR_SELECTORS: user_input.get(CONF_TRV_SENSOR_SELECTORS, []),
+                CONF_NOTIFY_HA_ACTION: user_input.get(CONF_NOTIFY_HA_ACTION, []),
+                CONF_NOTIFY_MOBILE_ACTION: user_input.get(CONF_NOTIFY_MOBILE_ACTION, []),
+                CONF_NOTIFY_ALEXA_ACTION: user_input.get(CONF_NOTIFY_ALEXA_ACTION, []),
                 CONF_COMFORT: float(user_input[CONF_COMFORT]),
                 CONF_ECO: float(user_input[CONF_ECO]),
                 CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
@@ -117,6 +124,9 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _better_thermostat_selector(),
             vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): _battery_sensor_selector(),
             vol.Optional(CONF_TRV_SENSOR_SELECTORS, default=current.get(CONF_TRV_SENSOR_SELECTORS, [])): _trv_sensor_selector(),
+            vol.Optional(CONF_NOTIFY_HA_ACTION, default=current.get(CONF_NOTIFY_HA_ACTION, [])): selector.ActionSelector(),
+            vol.Optional(CONF_NOTIFY_MOBILE_ACTION, default=current.get(CONF_NOTIFY_MOBILE_ACTION, [])): selector.ActionSelector(),
+            vol.Optional(CONF_NOTIFY_ALEXA_ACTION, default=current.get(CONF_NOTIFY_ALEXA_ACTION, [])): selector.ActionSelector(),
             vol.Required(CONF_COMFORT, default=current.get(CONF_COMFORT, 21.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
