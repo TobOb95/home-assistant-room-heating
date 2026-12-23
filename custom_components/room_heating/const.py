@@ -2,6 +2,7 @@
 DOMAIN = "room_heating"
 CONF_ROOM = "room_name"
 CONF_CLIMATE = "climate_entity"
+CONF_BATTERY = "battery_entity"
 CONF_COMFORT = "comfort_temperature"
 CONF_ECO = "eco_temperature"
 CONF_SCHEDULE = "schedule"
