@@ -1,13 +1,14 @@
 """Schedule engine for Room Heating Scheduler."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import logging
 
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.script import Script
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
     CONF_BATTERY,
@@ -20,6 +21,8 @@ from .const import (
     CONF_NOTIFY_ALEXA_ACTION,
     CONF_VACATION,
     CONF_VACATION_TEMP,
+    CONF_SCHOOL_HOLIDAYS_ENABLED,
+    CONF_SCHOOL_HOLIDAYS_STATE,
     DEFAULT_SCHEDULE,
 )
 from .validation import validate_schedule
@@ -31,6 +34,7 @@ from .validation import (
     thermostat_availability_diagnostic,
     diagnostic_warning_started,
     battery_sensor_warning,
+    school_holiday_active,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,6 +61,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self._deviation_direction = None
         self._deviation_target = None
         self._last_diagnostic_warning = False
+        self._school_holidays = []
+        self._school_holidays_last_fetch = None
+        self._school_holidays_active = False
+        self._school_holidays_error = None
 
     @property
     def opts(self):
@@ -89,7 +97,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self.schedule(),
             now,
             options.get(CONF_ECO, 17),
-            self.vacation,
+            self.vacation or self._school_holidays_active,
             options.get(CONF_VACATION_TEMP, 16),
         )
 
@@ -103,6 +111,47 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             options.get(CONF_ECO, 17),
             self.vacation,
             options.get(CONF_VACATION_TEMP, 16),
+        )
+
+    async def _async_refresh_school_holidays(self, now):
+        """Fetch and cache the selected state's school holidays at most daily."""
+        options = self.opts
+        state_code = options.get(CONF_SCHOOL_HOLIDAYS_STATE)
+        if not options.get(CONF_SCHOOL_HOLIDAYS_ENABLED) or not state_code:
+            self._school_holidays_active = False
+            self._school_holidays_error = None
+            return
+
+        retry_after = timedelta(hours=6)
+        refresh_after = timedelta(hours=24)
+        due = (
+            self._school_holidays_last_fetch is None
+            or now - self._school_holidays_last_fetch >= (
+                retry_after if self._school_holidays_error else refresh_after
+            )
+        )
+        if due:
+            self._school_holidays_last_fetch = now
+            url = f"https://schulferiendaten.de/api/v1/ferien/{state_code.lower()}.json"
+            try:
+                session = async_get_clientsession(self.hass)
+                async with session.get(url, timeout=10) as response:
+                    response.raise_for_status()
+                    payload = await response.json()
+                if not isinstance(payload, list):
+                    raise ValueError("Unexpected school holiday API response")
+                self._school_holidays = payload
+                self._school_holidays_error = None
+            except Exception as err:
+                self._school_holidays_error = str(err)
+                _LOGGER.warning(
+                    "Could not refresh school holidays for %s: %s",
+                    state_code,
+                    err,
+                )
+
+        self._school_holidays_active = school_holiday_active(
+            self._school_holidays, now.date()
         )
 
     async def async_set_manual_temperature(self, temperature):
@@ -147,6 +196,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
     async def async_update(self, now=None):
         now = now or dt_util.now()
+        await self._async_refresh_school_holidays(now)
         scheduled_target, status = self.target_temperature(now)
         context = self._target_context(now)
         if self.manual_target is not None and context != self.manual_context:
@@ -204,6 +254,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "target": target,
                 "status": "unavailable",
                 "manual_override": self.manual_target is not None,
+                "school_holidays_active": self._school_holidays_active,
+                "school_holidays_error": self._school_holidays_error,
                 "diagnostic": diagnostic,
                 "diagnostic_warning": diagnostic_warning,
                 "battery_level": battery_level,
@@ -339,6 +391,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "target": target,
                 "status": status,
                 "manual_override": self.manual_target is not None,
+                "school_holidays_active": self._school_holidays_active,
+                "school_holidays_error": self._school_holidays_error,
                 "current_temperature": current_temperature,
                 "temperature_deviation": deviation,
                 "diagnostic": diagnostic,
