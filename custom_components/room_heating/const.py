@@ -24,3 +24,25 @@ DEFAULT_SCHEDULE.update({
     "5": [{"start": "08:00", "end": "23:00", "temperature": 21.0}],
     "6": [{"start": "08:00", "end": "22:30", "temperature": 21.0}],
 })
+
+CONF_SCHOOL_HOLIDAYS_ENABLED = "school_holidays_enabled"
+CONF_SCHOOL_HOLIDAYS_STATE = "school_holidays_state"
+
+SCHOOL_HOLIDAY_STATES = {
+    "BW": "Baden-Württemberg",
+    "BY": "Bayern",
+    "BE": "Berlin",
+    "BB": "Brandenburg",
+    "HB": "Bremen",
+    "HH": "Hamburg",
+    "HE": "Hessen",
+    "MV": "Mecklenburg-Vorpommern",
+    "NI": "Niedersachsen",
+    "NW": "Nordrhein-Westfalen",
+    "RP": "Rheinland-Pfalz",
+    "SL": "Saarland",
+    "SN": "Sachsen",
+    "ST": "Sachsen-Anhalt",
+    "SH": "Schleswig-Holstein",
+    "TH": "Thüringen",
+}
