@@ -164,6 +164,21 @@ def battery_sensor_warning(entity_id, state):
     return None
 
 
+def school_holiday_active(holidays, current_date):
+    """Return whether current_date falls within any valid inclusive holiday period."""
+    for holiday in holidays:
+        if not isinstance(holiday, dict):
+            continue
+        try:
+            start = datetime.strptime(holiday["start"], "%Y-%m-%d").date()
+            end = datetime.strptime(holiday["ende"], "%Y-%m-%d").date()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if start <= current_date <= end:
+            return True
+    return False
+
+
 def thermostat_availability_diagnostic(state, heating_blocked_by=None):
     """Return a warning for an unavailable thermostat or an active heating block."""
     if state in (None, "unknown", "unavailable"):
