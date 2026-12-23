@@ -23,6 +23,7 @@ from .validation import (
     target_for_schedule,
     temperature_deviation_diagnostic,
     trv_temperature_source_warnings,
+    thermostat_availability_diagnostic,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -127,11 +128,16 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         state = self.hass.states.get(climate_entity)
 
         if state is None or state.state in ("unknown", "unavailable"):
+            diagnostic, diagnostic_warning = thermostat_availability_diagnostic(
+                state.state if state is not None else None
+            )
             self.status = "unavailable"
             self.async_set_updated_data({
                 "target": target,
                 "status": "unavailable",
                 "manual_override": self.manual_target is not None,
+                "diagnostic": diagnostic,
+                "diagnostic_warning": diagnostic_warning,
             })
             return
 
@@ -165,7 +171,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 self._deviation_since = None
                 self._deviation_direction = None
                 self._deviation_target = None
-                diagnostic = f"Heizung blockiert: {heating_blocked_by}"
+                diagnostic, diagnostic_warning = thermostat_availability_diagnostic(
+                    state.state, heating_blocked_by
+                )
             elif current_temperature_value is None:
                 self._deviation_since = None
                 self._deviation_direction = None
