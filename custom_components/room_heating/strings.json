@@ -2,53 +2,53 @@
   "config": {
     "step": {
       "user": {
-        "title": "Room Heating einrichten",
-        "description": "Wähle einen Raum und die zugehörige Better-Thermostat-Climate-Entität.",
+        "title": "Set up Room Heating",
+        "description": "Choose a room and its Better Thermostat climate entity.",
         "data": {
-          "room_name": "Raumname",
-          "climate_entity": "Better-Thermostat-Gerät",
-          "battery_entity": "TRV-Batteriesensor (optional)",
-          "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
-          "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
-          "notify_mobile_action": "Smartphone-Push (optional)",
-          "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
-          "comfort_temperature": "Komforttemperatur",
-          "eco_temperature": "Eco-Temperatur"
+          "room_name": "Room name",
+          "climate_entity": "Better Thermostat device",
+          "battery_entity": "TRV battery sensor (optional)",
+          "trv_temperature_sensor_selectors": "TRVZB temperature source selectors (optional, multiple allowed)",
+          "notify_ha_action": "Home Assistant notification actions (optional)",
+          "notify_mobile_action": "Mobile push notification actions (optional)",
+          "notify_alexa_action": "Alexa announcement actions (optional)",
+          "comfort_temperature": "Comfort temperature",
+          "eco_temperature": "Eco temperature"
         }
       }
     },
     "error": {
-      "invalid_schedule": "Der Wochenplan ist ungültig.",
-      "invalid_climate": "Bitte eine Better-Thermostat-Climate-Entität auswählen."
+      "invalid_schedule": "The weekly schedule is invalid.",
+      "invalid_climate": "Please select a Better Thermostat climate entity."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Room Heating Einstellungen",
-        "description": "Better-Thermostat-Gerät, Temperaturen und Wochenplan bearbeiten.",
+        "title": "Room Heating settings",
+        "description": "Edit the Better Thermostat device, temperatures, and weekly schedule.",
         "data": {
-          "climate_entity": "Better-Thermostat-Gerät",
-          "battery_entity": "TRV-Batteriesensor (optional)",
-          "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
-          "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
-          "notify_mobile_action": "Smartphone-Push (optional)",
-          "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
-          "comfort_temperature": "Komforttemperatur",
-          "eco_temperature": "Eco-Temperatur",
-          "vacation_temperature": "Urlaubstemperatur",
-          "day_0": "Montag",
-          "day_1": "Dienstag",
-          "day_2": "Mittwoch",
-          "day_3": "Donnerstag",
-          "day_4": "Freitag",
-          "day_5": "Samstag",
-          "day_6": "Sonntag"
+          "climate_entity": "Better Thermostat device",
+          "battery_entity": "TRV battery sensor (optional)",
+          "trv_temperature_sensor_selectors": "TRVZB temperature source selectors (optional, multiple allowed)",
+          "notify_ha_action": "Home Assistant notification actions (optional)",
+          "notify_mobile_action": "Mobile push notification actions (optional)",
+          "notify_alexa_action": "Alexa announcement actions (optional)",
+          "comfort_temperature": "Comfort temperature",
+          "eco_temperature": "Eco temperature",
+          "vacation_temperature": "Vacation temperature",
+          "day_0": "Monday",
+          "day_1": "Tuesday",
+          "day_2": "Wednesday",
+          "day_3": "Thursday",
+          "day_4": "Friday",
+          "day_5": "Saturday",
+          "day_6": "Sunday"
         }
       }
     },
     "error": {
-      "invalid_schedule": "Der Wochenplan ist ungültig."
+      "invalid_schedule": "The weekly schedule is invalid."
     }
   }
 }
