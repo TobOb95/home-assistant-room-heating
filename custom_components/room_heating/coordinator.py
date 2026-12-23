@@ -149,6 +149,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             diagnostic_warning = False
 
             if heating_blocked_by:
+                self._large_deviation_since = None
                 diagnostic = f"Heizung blockiert: {heating_blocked_by}"
             elif not isinstance(current_temperature, (int, float)):
                 diagnostic = "Raumtemperatur von Better Thermostat nicht verfügbar oder ungültig"
