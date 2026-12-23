@@ -23,6 +23,7 @@ diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
 battery_sensor_warning = _VALIDATION.battery_sensor_warning
 schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
+validate_school_holidays = _VALIDATION.validate_school_holidays
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -268,3 +269,32 @@ class SchoolHolidayTests(unittest.TestCase):
         ]
         self.assertTrue(school_holiday_active(holidays, datetime(2027, 12, 31).date()))
         self.assertFalse(school_holiday_active(holidays, datetime(2027, 6, 1).date()))
+
+
+
+class ValidateSchoolHolidayPayloadTests(unittest.TestCase):
+    def test_keeps_only_valid_periods_for_selected_state(self):
+        payload = [
+            {"bundesland": "SL", "start": "2027-07-01", "ende": "2027-07-10"},
+            {"bundesland": "BY", "start": "2027-08-01", "ende": "2027-08-10"},
+            {"bundesland": "SL", "start": "bad-date", "ende": "2027-07-10"},
+            {"bundesland": "SL", "start": "2027-07-10", "ende": "2027-07-01"},
+        ]
+        self.assertEqual(
+            validate_school_holidays(payload, "SL"),
+            [{"start": "2027-07-01", "ende": "2027-07-10"}],
+        )
+
+    def test_rejects_non_list_response(self):
+        with self.assertRaises(ValueError):
+            validate_school_holidays({"error": "bad response"}, "SL")
+
+    def test_rejects_nonempty_response_without_valid_state_records(self):
+        with self.assertRaises(ValueError):
+            validate_school_holidays(
+                [{"bundesland": "BY", "start": "2027-07-01", "ende": "2027-07-10"}],
+                "SL",
+            )
+
+    def test_empty_year_data_is_allowed(self):
+        self.assertEqual(validate_school_holidays([], "SL"), [])
