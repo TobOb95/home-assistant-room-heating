@@ -102,3 +102,20 @@ def temperature_deviation_diagnostic(deviation, elapsed_minutes):
         f"Solltemperatur wird nicht erreicht (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
         True,
     )
+
+
+def trv_temperature_source_warnings(sources):
+    """Return warnings for selected TRVZB temperature-source entities."""
+    warnings = []
+    for source in sources:
+        state = source.get("state")
+        name = source.get("name") or source.get("entity_id") or "Unbekanntes TRV"
+        if state in ("remote_source_offline", "local_temperature"):
+            warnings.append(
+                f"TRV-Temperaturquelle gestört: {name} ({state})"
+            )
+        elif state in ("unknown", "unavailable", None):
+            warnings.append(
+                f"TRV-Temperaturquellen-Status nicht verfügbar: {name}"
+            )
+    return warnings
