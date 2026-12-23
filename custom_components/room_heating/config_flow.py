@@ -38,10 +38,10 @@ def _better_thermostat_selector():
 
 
 def _battery_sensor_selector():
-    """Allow selecting a battery percentage sensor from Zigbee2MQTT or another source."""
+    """Only offer sensors explicitly classified as battery percentage sensors."""
     return selector.EntitySelector(
         selector.EntitySelectorConfig(
-            filter=[{"domain": "sensor"}]
+            filter=[{"domain": "sensor", "device_class": "battery"}]
         )
     )
 
