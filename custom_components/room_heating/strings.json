@@ -3,10 +3,10 @@
     "step": {
       "user": {
         "title": "Set up Room Heating",
-        "description": "Choose a room and its Better Thermostat climate entity.",
+        "description": "Choose a room and its Home Assistant climate entity.",
         "data": {
           "room_name": "Room name",
-          "climate_entity": "Better Thermostat device",
+          "climate_entity": "Thermostat climate entity",
           "battery_entity": "TRV battery sensor (optional)",
           "trv_temperature_sensor_selectors": "TRVZB temperature source selectors (optional, multiple allowed)",
           "notify_ha_action": "Home Assistant notification actions (optional)",
@@ -19,16 +19,16 @@
     },
     "error": {
       "invalid_schedule": "The weekly schedule is invalid.",
-      "invalid_climate": "Please select a Better Thermostat climate entity."
+      "invalid_climate": "Please select a climate entity."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Room Heating settings",
-        "description": "Edit the Better Thermostat device, temperatures, and weekly schedule.",
+        "description": "Edit the thermostat, temperatures, and weekly schedule.",
         "data": {
-          "climate_entity": "Better Thermostat device",
+          "climate_entity": "Thermostat climate entity",
           "battery_entity": "TRV battery sensor (optional)",
           "trv_temperature_sensor_selectors": "TRVZB temperature source selectors (optional, multiple allowed)",
           "notify_ha_action": "Home Assistant notification actions (optional)",
