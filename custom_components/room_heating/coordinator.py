@@ -35,6 +35,7 @@ from .validation import (
     diagnostic_warning_started,
     battery_sensor_warning,
     school_holiday_active,
+    validate_school_holidays,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -65,6 +66,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self._school_holidays_last_fetch = None
         self._school_holidays_active = False
         self._school_holidays_error = None
+        self._school_holidays_state_code = None
 
     @property
     def opts(self):
@@ -120,7 +122,17 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         if not options.get(CONF_SCHOOL_HOLIDAYS_ENABLED) or not state_code:
             self._school_holidays_active = False
             self._school_holidays_error = None
+            self._school_holidays = []
+            self._school_holidays_state_code = None
+            self._school_holidays_last_fetch = None
             return
+
+        if state_code != self._school_holidays_state_code:
+            self._school_holidays = []
+            self._school_holidays_active = False
+            self._school_holidays_error = None
+            self._school_holidays_last_fetch = None
+            self._school_holidays_state_code = state_code
 
         retry_after = timedelta(hours=6)
         refresh_after = timedelta(hours=24)
@@ -138,9 +150,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 async with session.get(url, timeout=10) as response:
                     response.raise_for_status()
                     payload = await response.json()
-                if not isinstance(payload, list):
-                    raise ValueError("Unexpected school holiday API response")
-                self._school_holidays = payload
+                self._school_holidays = validate_school_holidays(payload, state_code)
                 self._school_holidays_error = None
             except Exception as err:
                 self._school_holidays_error = str(err)
