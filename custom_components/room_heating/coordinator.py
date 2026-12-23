@@ -426,12 +426,12 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
         except Exception as err:
             _LOGGER.exception(
-                "Could not set temperature on %s",
+                "Could not update thermostat state for %s",
                 climate_entity,
             )
             diagnostic = (
-                f"Zieltemperatur konnte nicht an {climate_entity} "
-                f"übermittelt werden: {err}"
+                f"Thermostat {climate_entity} konnte nicht korrekt aktualisiert werden: "
+                f"{err}"
             )
             self.async_set_updated_data({
                 "target": target,
