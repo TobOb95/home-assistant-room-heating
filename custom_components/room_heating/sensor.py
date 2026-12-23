@@ -7,7 +7,7 @@ from .const import CONF_COMFORT, CONF_ECO, CONF_ROOM, CONF_SCHEDULE, CONF_VACATI
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([TargetSensor(coordinator), ModeSensor(coordinator)])
+    async_add_entities([TargetSensor(coordinator), ModeSensor(coordinator), CurrentTemperatureSensor(coordinator), DeviationSensor(coordinator), DiagnosticSensor(coordinator)])
 
 class Base(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
@@ -52,3 +52,39 @@ class ModeSensor(Base):
     def unique_id(self): return self.coordinator.entry.entry_id + "_mode"
     @property
     def native_value(self): return (self.coordinator.data or {}).get("status", "unknown")
+
+class CurrentTemperatureSensor(Base):
+    _attr_name = "Raum-Isttemperatur"
+    _attr_native_unit_of_measurement = "°C"
+    _attr_icon = "mdi:thermometer"
+    @property
+    def unique_id(self): return self.coordinator.entry.entry_id + "_current_temperature"
+    @property
+    def native_value(self): return (self.coordinator.data or {}).get("current_temperature")
+
+
+class DeviationSensor(Base):
+    _attr_name = "Temperaturabweichung"
+    _attr_native_unit_of_measurement = "°C"
+    _attr_icon = "mdi:thermometer-alert"
+    @property
+    def unique_id(self): return self.coordinator.entry.entry_id + "_temperature_deviation"
+    @property
+    def native_value(self): return (self.coordinator.data or {}).get("temperature_deviation")
+
+
+class DiagnosticSensor(Base):
+    _attr_name = "Heizungsdiagnose"
+    _attr_icon = "mdi:message-alert"
+    @property
+    def unique_id(self): return self.coordinator.entry.entry_id + "_diagnostic"
+    @property
+    def native_value(self): return (self.coordinator.data or {}).get("diagnostic", "Noch keine Diagnose")
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data or {}
+        return {
+            "warning": data.get("diagnostic_warning", False),
+            "heating_blocked_by": data.get("heating_blocked_by"),
+            "hvac_action": data.get("hvac_action"),
+        }
