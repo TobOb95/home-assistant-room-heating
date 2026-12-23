@@ -85,3 +85,20 @@ def target_for_schedule(
             return float(period["temperature"]), "comfort"
 
     return float(eco_temperature), "eco"
+
+
+def temperature_deviation_diagnostic(deviation, elapsed_minutes):
+    """Describe a sustained temperature deviation in either direction."""
+    if abs(deviation) < 1.5:
+        return "Keine Auffälligkeit", False
+    if elapsed_minutes < 15:
+        return f"Temperaturabweichung wird beobachtet: {deviation:+.1f} °C", False
+    if deviation > 0:
+        return (
+            f"Raum deutlich zu warm (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
+            True,
+        )
+    return (
+        f"Solltemperatur wird nicht erreicht (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
+        True,
+    )
