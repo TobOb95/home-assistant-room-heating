@@ -8,7 +8,7 @@ from homeassistant.helpers import selector
 
 from .const import (
     CONF_BATTERY, CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE,
-    CONF_VACATION_TEMP, DEFAULT_SCHEDULE, DOMAIN
+    CONF_VACATION_TEMP, CONF_TRV_SENSOR_SELECTORS, DEFAULT_SCHEDULE, DOMAIN
 )
 from .validation import validate_schedule
 
@@ -46,6 +46,16 @@ def _battery_sensor_selector():
     )
 
 
+def _trv_sensor_selector():
+    """Allow manual selection of one or more TRVZB temperature-source selectors."""
+    return selector.EntitySelector(
+        selector.EntitySelectorConfig(
+            domain="select",
+            multiple=True,
+        )
+    )
+
+
 class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
@@ -68,6 +78,7 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Required("room_name"): str,
             vol.Required(CONF_CLIMATE): _better_thermostat_selector(),
             vol.Optional(CONF_BATTERY): _battery_sensor_selector(),
+            vol.Optional(CONF_TRV_SENSOR_SELECTORS): _trv_sensor_selector(),
             vol.Required(CONF_COMFORT, default=21.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=17.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
         })
@@ -93,6 +104,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
             return self.async_create_entry(data={
                 CONF_CLIMATE: user_input[CONF_CLIMATE],
                 **({CONF_BATTERY: user_input[CONF_BATTERY]} if user_input.get(CONF_BATTERY) else {}),
+                CONF_TRV_SENSOR_SELECTORS: user_input.get(CONF_TRV_SENSOR_SELECTORS, []),
                 CONF_COMFORT: float(user_input[CONF_COMFORT]),
                 CONF_ECO: float(user_input[CONF_ECO]),
                 CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
@@ -104,6 +116,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
         fields = {
             vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _better_thermostat_selector(),
             vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): _battery_sensor_selector(),
+            vol.Optional(CONF_TRV_SENSOR_SELECTORS, default=current.get(CONF_TRV_SENSOR_SELECTORS, [])): _trv_sensor_selector(),
             vol.Required(CONF_COMFORT, default=current.get(CONF_COMFORT, 21.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
