@@ -184,6 +184,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             "current_temperature": current_temperature,
             "target_temperature": target,
         }
+
         async def run_channel(label, sequence):
             script = Script(
                 self.hass,
