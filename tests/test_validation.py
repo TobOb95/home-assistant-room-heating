@@ -18,6 +18,7 @@ validate_schedule = _VALIDATION.validate_schedule
 target_for_schedule = _VALIDATION.target_for_schedule
 temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
+thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnostic
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -161,3 +162,26 @@ class TrvTemperatureSourceDiagnosticTests(unittest.TestCase):
         ])
         self.assertEqual(len(warnings), 1)
         self.assertIn("TRV Esszimmer", warnings[0])
+
+
+
+class ThermostatAvailabilityDiagnosticTests(unittest.TestCase):
+    def test_unavailable_thermostat_warns(self):
+        self.assertEqual(
+            thermostat_availability_diagnostic("unavailable"),
+            ("Better Thermostat nicht verfügbar", True),
+        )
+
+    def test_missing_thermostat_warns(self):
+        self.assertEqual(
+            thermostat_availability_diagnostic(None),
+            ("Better Thermostat nicht verfügbar", True),
+        )
+
+    def test_heating_block_warns(self):
+        message, warning = thermostat_availability_diagnostic("heat", "window")
+        self.assertIn("Heizung blockiert", message)
+        self.assertTrue(warning)
+
+    def test_healthy_thermostat_has_no_block_warning(self):
+        self.assertEqual(thermostat_availability_diagnostic("heat"), (None, False))
