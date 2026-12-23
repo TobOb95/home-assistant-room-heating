@@ -99,14 +99,14 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
         if user_input:
             if user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED) and not user_input.get(CONF_SCHOOL_HOLIDAYS_STATE):
                 return self.async_show_form(
-                    step_id="init", data_schema=self._schema(current, schedule),
+                    step_id="init", data_schema=self._schema({**current, **user_input}, schedule),
                     errors={"base": "school_holidays_state_required"}
                 )
             try:
                 parsed = _schedule_from_input(user_input)
             except (ValueError, TypeError, KeyError, json.JSONDecodeError):
                 return self.async_show_form(
-                    step_id="init", data_schema=self._schema(current, schedule),
+                    step_id="init", data_schema=self._schema({**current, **user_input}, schedule),
                     errors={"base": "invalid_schedule"}
                 )
             return self.async_create_entry(
@@ -134,5 +134,5 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
             ),
         }
         for day, name in DAY_NAMES.items():
-            fields[vol.Required(f"day_{day}", default=_schedule_text(schedule, day))] = str
+            fields[vol.Required(f"day_{day}", default=current.get(f"day_{day}", _schedule_text(schedule, day)))] = str
         return vol.Schema(fields)
