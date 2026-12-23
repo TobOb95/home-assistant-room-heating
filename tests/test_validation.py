@@ -15,6 +15,7 @@ _SPEC = spec_from_file_location("room_heating_validation", _MODULE_PATH)
 _VALIDATION = module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_VALIDATION)
 validate_schedule = _VALIDATION.validate_schedule
+build_options_payload = _VALIDATION.build_options_payload
 target_for_schedule = _VALIDATION.target_for_schedule
 temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
@@ -27,6 +28,54 @@ school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
 vacation_mode_active = _VALIDATION.vacation_mode_active
 validate_school_holidays = _VALIDATION.validate_school_holidays
+
+
+class OptionsPayloadTests(unittest.TestCase):
+    def setUp(self):
+        self.current = {"vacation": True}
+
+    def test_clears_omitted_optional_entities_and_actions(self):
+        payload = build_options_payload(
+            {"climate_entity": "climate.living_room", "comfort_temperature": "21",
+             "eco_temperature": "17", "vacation_temperature": "16"},
+            self.current, {"0": []},
+        )
+        self.assertIsNone(payload["battery_entity"])
+        self.assertEqual(payload["trv_temperature_sensor_selectors"], [])
+        self.assertEqual(payload["notify_ha_action"], [])
+        self.assertEqual(payload["notify_mobile_action"], [])
+        self.assertEqual(payload["notify_alexa_action"], [])
+
+    def test_preserves_vacation_and_normalizes_temperatures(self):
+        payload = build_options_payload(
+            {"climate_entity": "climate.living_room", "comfort_temperature": "22.5",
+             "eco_temperature": "17.5", "vacation_temperature": "15.5"},
+            self.current, {"0": []},
+        )
+        self.assertTrue(payload["vacation"])
+        self.assertEqual(payload["comfort_temperature"], 22.5)
+        self.assertEqual(payload["eco_temperature"], 17.5)
+        self.assertEqual(payload["vacation_temperature"], 15.5)
+
+    def test_disabling_school_holidays_clears_selected_state(self):
+        payload = build_options_payload(
+            {"climate_entity": "climate.living_room", "comfort_temperature": 21,
+             "eco_temperature": 17, "vacation_temperature": 16,
+             "school_holidays_enabled": False, "school_holidays_state": "SL"},
+            {}, {"0": []},
+        )
+        self.assertFalse(payload["school_holidays_enabled"])
+        self.assertIsNone(payload["school_holidays_state"])
+
+    def test_enabled_school_holidays_keep_selected_state(self):
+        payload = build_options_payload(
+            {"climate_entity": "climate.living_room", "comfort_temperature": 21,
+             "eco_temperature": 17, "vacation_temperature": 16,
+             "school_holidays_enabled": True, "school_holidays_state": "BY"},
+            {}, {"0": []},
+        )
+        self.assertTrue(payload["school_holidays_enabled"])
+        self.assertEqual(payload["school_holidays_state"], "BY")
 
 
 class ValidateScheduleTests(unittest.TestCase):
