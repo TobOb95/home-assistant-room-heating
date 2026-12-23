@@ -211,7 +211,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 self._deviation_since = None
                 self._deviation_direction = None
                 self._deviation_target = None
-                diagnostic = "Raumtemperatur von Better Thermostat nicht verfügbar oder ungültig"
+                diagnostic = "Raumtemperatur des ausgewählten Thermostats nicht verfügbar oder ungültig"
                 diagnostic_warning = True
             elif not 5 <= current_temperature_value <= 40:
                 self._deviation_since = None
