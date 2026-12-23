@@ -209,6 +209,19 @@ class DiagnosticNotificationEdgeTests(unittest.TestCase):
     def test_does_not_repeat_while_warning_remains_active(self):
         self.assertFalse(diagnostic_warning_started(True, True))
 
+    def test_recovery_resets_notification_edge_for_next_warning(self):
+        warning_active = False
+        notifications = []
+        for warning in (True, True, True, False, False, True):
+            notifications.append(diagnostic_warning_started(warning_active, warning))
+            warning_active = warning
+        self.assertEqual(notifications, [True, False, False, False, False, True])
+
+    def test_distinct_warning_while_another_warning_remains_active_does_not_spam(self):
+        # The coordinator intentionally notifies on the aggregate warning edge,
+        # not on every message change while any warning remains active.
+        self.assertFalse(diagnostic_warning_started(True, True))
+
     def test_does_not_notify_when_no_warning_is_active(self):
         self.assertFalse(diagnostic_warning_started(False, False))
         self.assertFalse(diagnostic_warning_started(True, False))
