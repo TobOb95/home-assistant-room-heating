@@ -53,6 +53,10 @@ class ClampTargetTemperatureTests(unittest.TestCase):
         self.assertEqual(clamp_target_temperature(5, "bad", 28), (5.0, False))
         self.assertEqual(clamp_target_temperature(5, 28, 7), (5.0, False))
 
+    def test_applies_available_limit_when_other_limit_is_missing(self):
+        self.assertEqual(clamp_target_temperature(5, 7, None), (7.0, True))
+        self.assertEqual(clamp_target_temperature(30, None, 28), (28.0, True))
+
     def test_rejects_non_finite_requested_target(self):
         for value in (float("nan"), float("inf")):
             with self.subTest(value=value):
