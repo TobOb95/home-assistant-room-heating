@@ -423,17 +423,28 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic_warning, diagnostic, current_temperature, target
             )
 
-        except Exception:
+        except Exception as err:
             _LOGGER.exception(
                 "Could not set temperature on %s",
                 climate_entity,
+            )
+            diagnostic = (
+                f"Zieltemperatur konnte nicht an {climate_entity} "
+                f"übermittelt werden: {err}"
             )
             self.async_set_updated_data({
                 "target": target,
                 "status": "error",
                 "manual_override": self.manual_target is not None,
+                "school_holidays_active": self._school_holidays_active,
+                "school_holidays_error": self._school_holidays_error,
+                "diagnostic": diagnostic,
+                "diagnostic_warning": True,
             })
             self.status = "error"
+            await self._async_notify_diagnostic(
+                True, diagnostic, current_temperature, target
+            )
 
     async def async_set_vacation(self, enabled):
         """Set vacation mode and persist it."""
