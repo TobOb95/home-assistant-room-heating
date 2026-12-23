@@ -163,6 +163,32 @@ def temperature_deviation_diagnostic(deviation, elapsed_minutes):
 
 
 
+
+def clamp_target_temperature(target, minimum=None, maximum=None):
+    """Clamp a requested target to valid finite climate temperature limits."""
+    requested = float(target)
+    if not math.isfinite(requested):
+        raise ValueError("target temperature must be finite")
+
+    try:
+        minimum_value = float(minimum) if minimum is not None else None
+        maximum_value = float(maximum) if maximum is not None else None
+    except (TypeError, ValueError):
+        minimum_value = maximum_value = None
+
+    if (
+        minimum_value is None
+        or maximum_value is None
+        or not math.isfinite(minimum_value)
+        or not math.isfinite(maximum_value)
+        or minimum_value >= maximum_value
+    ):
+        return requested, False
+
+    effective = min(max(requested, minimum_value), maximum_value)
+    return effective, effective != requested
+
+
 def target_needs_update(last_target, current_target, target, tolerance=0.1):
     """Return whether the climate entity needs a new target command."""
     if last_target is None:
