@@ -22,6 +22,7 @@ thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnos
 diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
 battery_sensor_warning = _VALIDATION.battery_sensor_warning
 schedule_context = _VALIDATION.schedule_context
+school_holiday_active = _VALIDATION.school_holiday_active
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -246,3 +247,24 @@ class ThermostatAvailabilityDiagnosticTests(unittest.TestCase):
 
     def test_healthy_thermostat_has_no_block_warning(self):
         self.assertEqual(thermostat_availability_diagnostic("heat"), (None, False))
+
+
+
+class SchoolHolidayTests(unittest.TestCase):
+    def test_inclusive_start_and_end_dates_are_active(self):
+        holidays = [{"start": "2027-07-01", "ende": "2027-07-10"}]
+        self.assertTrue(school_holiday_active(holidays, datetime(2027, 7, 1).date()))
+        self.assertTrue(school_holiday_active(holidays, datetime(2027, 7, 10).date()))
+
+    def test_date_outside_holiday_is_inactive(self):
+        holidays = [{"start": "2027-07-01", "ende": "2027-07-10"}]
+        self.assertFalse(school_holiday_active(holidays, datetime(2027, 7, 11).date()))
+
+    def test_multiple_periods_and_invalid_records(self):
+        holidays = [
+            {"start": "invalid", "ende": "2027-01-02"},
+            {"start": "2027-04-01", "ende": "2027-04-10"},
+            {"start": "2027-12-20", "ende": "2028-01-05"},
+        ]
+        self.assertTrue(school_holiday_active(holidays, datetime(2027, 12, 31).date()))
+        self.assertFalse(school_holiday_active(holidays, datetime(2027, 6, 1).date()))
