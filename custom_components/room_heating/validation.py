@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime, timedelta
 
 
@@ -158,6 +159,25 @@ def temperature_deviation_diagnostic(deviation, elapsed_minutes):
     return (
         f"Solltemperatur wird nicht erreicht (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
         True,
+    )
+
+
+
+def target_needs_update(last_target, current_target, target, tolerance=0.1):
+    """Return whether the climate entity needs a new target command."""
+    if last_target is None:
+        return True
+    try:
+        last_value = float(last_target)
+        target_value = float(target)
+        current_value = float(current_target)
+    except (TypeError, ValueError):
+        return True
+    if not all(math.isfinite(value) for value in (last_value, target_value, current_value)):
+        return True
+    return (
+        abs(last_value - target_value) >= tolerance
+        or abs(current_value - target_value) >= tolerance
     )
 
 
