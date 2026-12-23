@@ -7,6 +7,7 @@
         "data": {
           "room_name": "Raumname",
           "climate_entity": "Better-Thermostat-Gerät",
+          "battery_entity": "TRV-Batteriesensor (optional)",
           "comfort_temperature": "Komforttemperatur",
           "eco_temperature": "Eco-Temperatur"
         }
@@ -24,6 +25,7 @@
         "description": "Better-Thermostat-Gerät, Temperaturen und Wochenplan bearbeiten.",
         "data": {
           "climate_entity": "Better-Thermostat-Gerät",
+          "battery_entity": "TRV-Batteriesensor (optional)",
           "comfort_temperature": "Komforttemperatur",
           "eco_temperature": "Eco-Temperatur",
           "vacation_temperature": "Urlaubstemperatur",
