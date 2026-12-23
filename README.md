@@ -15,7 +15,9 @@ Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und e
 - Urlaubsmodus mit Statusanzeige
 - Ist-Temperatur, Thermostat-Sollwert, Heizbetrieb und aktive Zeitplanphase auf der Karte
 - Solltemperatur direkt auf der Karte mit Plus/Minus anpassen (temporär bis zum nächsten Zeitplanwechsel)
-- Fensterstatus automatisch von Better Thermostat anzeigen; bei anderen Climate-Entitäten optional Fensterkontakte auswählen
+- Fensterstatus und Heizsperren aus Better Thermostat anzeigen
+- Diagnose der Raumtemperatur und auffälliger Soll-Ist-Abweichungen
+- Optionaler Batteriestand-Sensor für Zigbee2MQTT-TRVs mit Warnung ab 20 %
 - Mehrere Räume und Thermostate in einem Dashboard
 
 Für jeden Raum richtest du einen eigenen Room-Heating-Eintrag ein und fügst eine eigene Karte hinzu. Der Raum verwendet die von dir ausgewählte Climate-Entität.
@@ -66,6 +68,12 @@ window_entities:
 ```
 
 Ab Home Assistant 2026.6 kann der Karteneditor außerdem einen passenden Raum vorschlagen, wenn du zuerst dessen Heiz-Solltemperatursensor auswählst.
+
+## Diagnose und TRV-Batterie
+
+In den Room-Heating-Einstellungen kannst du die Better-Thermostat-Climate-Entität auswählen. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Abweichung von mindestens 8 °C wird erst nach zehn Minuten als auffällig gemeldet. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
+
+Optional kannst du in den Einstellungen den Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
 
 ## Zeitplan und Temperaturen
 
