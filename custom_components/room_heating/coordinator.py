@@ -160,6 +160,45 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             diagnostic, diagnostic_warning = thermostat_availability_diagnostic(
                 state.state if state is not None else None
             )
+
+            # Keep independent TRV and battery diagnostics visible even when
+            # the room thermostat itself is unavailable.
+            trv_sensor_status = []
+            for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
+                selector_state = self.hass.states.get(selector_entity)
+                friendly_name = (
+                    selector_state.attributes.get("friendly_name", selector_entity)
+                    if selector_state is not None
+                    else selector_entity
+                )
+                trv_sensor_status.append({
+                    "entity_id": selector_entity,
+                    "state": selector_state.state if selector_state is not None else "unavailable",
+                    "name": friendly_name,
+                })
+
+            for message in trv_temperature_source_warnings(trv_sensor_status):
+                diagnostic = f"{diagnostic}; {message}"
+                diagnostic_warning = True
+
+            battery_entity = self.opts.get(CONF_BATTERY)
+            battery_state = self.hass.states.get(battery_entity) if battery_entity else None
+            battery_value = battery_state.state if battery_state is not None else None
+            battery_level = None
+            if battery_value not in (None, "unknown", "unavailable"):
+                try:
+                    battery_level = float(battery_value)
+                except (TypeError, ValueError):
+                    battery_level = None
+
+            battery_message = battery_sensor_warning(battery_entity, battery_value)
+            if battery_message:
+                diagnostic = f"{diagnostic}; {battery_message}"
+                diagnostic_warning = True
+            if battery_level is not None and battery_level <= 20:
+                diagnostic = f"{diagnostic}; TRV-Batterie niedrig: {battery_level:.0f} %"
+                diagnostic_warning = True
+
             self.status = "unavailable"
             self.async_set_updated_data({
                 "target": target,
@@ -167,6 +206,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "manual_override": self.manual_target is not None,
                 "diagnostic": diagnostic,
                 "diagnostic_warning": diagnostic_warning,
+                "battery_level": battery_level,
+                "trv_temperature_sources": trv_sensor_status,
             })
             await self._async_notify_diagnostic(diagnostic_warning, diagnostic, target=target)
             return
