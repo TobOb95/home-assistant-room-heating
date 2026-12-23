@@ -218,3 +218,8 @@ def school_holiday_refresh_due(last_fetch, now, last_error=False):
         return True
     interval = timedelta(hours=6 if last_error else 24)
     return now - last_fetch >= interval
+
+
+def vacation_mode_active(manual_vacation, school_holiday_active):
+    """Combine manual vacation mode with the automatic school-holiday state."""
+    return bool(manual_vacation or school_holiday_active)
