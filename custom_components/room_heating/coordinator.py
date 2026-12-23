@@ -28,6 +28,7 @@ from .validation import (
     temperature_deviation_diagnostic,
     trv_temperature_source_warnings,
     thermostat_availability_diagnostic,
+    diagnostic_warning_started,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -123,12 +124,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
     async def _async_notify_diagnostic(self, warning, message, current_temperature=None, target=None):
         """Run configured notification action sequences once when a warning starts."""
-        if not warning:
-            self._last_diagnostic_warning = False
+        notify = diagnostic_warning_started(self._last_diagnostic_warning, warning)
+        self._last_diagnostic_warning = bool(warning)
+        if not notify:
             return
-        if self._last_diagnostic_warning:
-            return
-        self._last_diagnostic_warning = True
 
         variables = {
             "room_name": self.entry.data.get("room_name", self.entry.title),
