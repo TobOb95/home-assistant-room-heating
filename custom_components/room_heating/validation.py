@@ -149,6 +149,21 @@ def trv_temperature_source_warnings(sources):
     return warnings
 
 
+def battery_sensor_warning(entity_id, state):
+    """Report a selected battery sensor that is unavailable or invalid."""
+    if not entity_id:
+        return None
+    if state in (None, "unknown", "unavailable"):
+        return f"Batteriesensor nicht verfügbar: {entity_id}"
+    try:
+        level = float(state)
+    except (TypeError, ValueError):
+        return f"Ungültiger Batteriewert: {entity_id}"
+    if not 0 <= level <= 100:
+        return f"Ungültiger Batteriewert: {entity_id}"
+    return None
+
+
 def thermostat_availability_diagnostic(state, heating_blocked_by=None):
     """Return a warning for an unavailable or blocked Better Thermostat."""
     if state in (None, "unknown", "unavailable"):
