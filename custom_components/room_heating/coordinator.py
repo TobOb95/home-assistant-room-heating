@@ -9,6 +9,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
+    CONF_BATTERY,
     CONF_CLIMATE,
     CONF_ECO,
     CONF_SCHEDULE,
@@ -130,6 +131,13 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         try:
             current_target = state.attributes.get("temperature")
             current_temperature = state.attributes.get("current_temperature")
+            battery_state = self.hass.states.get(self.opts.get(CONF_BATTERY)) if self.opts.get(CONF_BATTERY) else None
+            battery_level = None
+            if battery_state is not None and battery_state.state not in ("unknown", "unavailable"):
+                try:
+                    battery_level = float(battery_state.state)
+                except (TypeError, ValueError):
+                    battery_level = None
             heating_blocked_by = state.attributes.get("heating_blocked_by")
             hvac_action = state.attributes.get("hvac_action")
             deviation = (
@@ -142,8 +150,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
             if heating_blocked_by:
                 diagnostic = f"Heizung blockiert: {heating_blocked_by}"
-            elif current_temperature is None:
-                diagnostic = "Raumtemperatur von Better Thermostat nicht verfügbar"
+            elif not isinstance(current_temperature, (int, float)):
+                diagnostic = "Raumtemperatur von Better Thermostat nicht verfügbar oder ungültig"
                 diagnostic_warning = True
             elif not 5 <= float(current_temperature) <= 40:
                 diagnostic = "Unplausibler Raumtemperaturwert"
@@ -160,6 +168,11 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     diagnostic = "Große Temperaturabweichung – Prüfung läuft"
             else:
                 self._large_deviation_since = None
+
+            if battery_level is not None and battery_level <= 20:
+                battery_message = f"TRV-Batterie niedrig: {battery_level:.0f} %"
+                diagnostic = f"{diagnostic}; {battery_message}" if diagnostic_warning else battery_message
+                diagnostic_warning = True
 
             if (
                 self.last_target is None
@@ -188,6 +201,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 "diagnostic_warning": diagnostic_warning,
                 "heating_blocked_by": heating_blocked_by,
                 "hvac_action": hvac_action,
+                "battery_level": battery_level,
             })
             self.status = status
 
