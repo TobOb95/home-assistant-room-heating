@@ -30,6 +30,7 @@ from .validation import (
     trv_temperature_source_warnings,
     thermostat_availability_diagnostic,
     diagnostic_warning_started,
+    battery_sensor_warning,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -173,13 +174,16 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         try:
             current_target = state.attributes.get("temperature")
             current_temperature = state.attributes.get("current_temperature")
-            battery_state = self.hass.states.get(self.opts.get(CONF_BATTERY)) if self.opts.get(CONF_BATTERY) else None
+            battery_entity = self.opts.get(CONF_BATTERY)
+            battery_state = self.hass.states.get(battery_entity) if battery_entity else None
+            battery_value = battery_state.state if battery_state is not None else None
             battery_level = None
-            if battery_state is not None and battery_state.state not in ("unknown", "unavailable"):
+            if battery_value not in (None, "unknown", "unavailable"):
                 try:
-                    battery_level = float(battery_state.state)
+                    battery_level = float(battery_value)
                 except (TypeError, ValueError):
                     battery_level = None
+            battery_sensor_diagnostic = battery_sensor_warning(battery_entity, battery_value)
             heating_blocked_by = state.attributes.get("heating_blocked_by")
             hvac_action = state.attributes.get("hvac_action")
             try:
@@ -262,6 +266,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             
             for message in trv_temperature_source_warnings(trv_sensor_status):
                 diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
+                diagnostic_warning = True
+
+            if battery_sensor_diagnostic:
+                diagnostic = f"{diagnostic}; {battery_sensor_diagnostic}" if diagnostic_warning else battery_sensor_diagnostic
                 diagnostic_warning = True
 
             if battery_level is not None and battery_level <= 20:
