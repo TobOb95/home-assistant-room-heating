@@ -109,7 +109,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self.schedule(),
             now,
             options.get(CONF_ECO, 17),
-            self.vacation,
+            self.vacation or self._school_holidays_active,
             options.get(CONF_VACATION_TEMP, 16),
         )
 
