@@ -120,17 +120,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         if coordinator is None:
             return
 
-        enabled = bool(call.data["enabled"])
-
-        options = {
-            **coordinator.entry.options,
-            CONF_VACATION: enabled,
-        }
-
-        coordinator.update_options(options)
-
-        coordinator.vacation = enabled
-        await coordinator.async_update()
+        await coordinator.async_set_vacation(call.data["enabled"])
 
     hass.services.async_register(
         DOMAIN,
