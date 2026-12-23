@@ -1,4 +1,5 @@
 """Tests for room heating schedule validation."""
+import asyncio
 import json
 from datetime import datetime, timedelta
 from importlib.util import module_from_spec, spec_from_file_location
@@ -20,6 +21,7 @@ temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
 thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnostic
 diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
+run_notification_channels = _VALIDATION.run_notification_channels
 battery_sensor_warning = _VALIDATION.battery_sensor_warning
 schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
@@ -225,6 +227,47 @@ class DiagnosticNotificationEdgeTests(unittest.TestCase):
     def test_does_not_notify_when_no_warning_is_active(self):
         self.assertFalse(diagnostic_warning_started(False, False))
         self.assertFalse(diagnostic_warning_started(True, False))
+
+
+class NotificationChannelIsolationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_one_failed_channel_does_not_prevent_later_channels(self):
+        attempted = []
+        errors = []
+
+        async def runner(label, sequence):
+            attempted.append(label)
+            if label == "mobile":
+                raise RuntimeError("push service unavailable")
+
+        def on_error(label, error):
+            errors.append((label, str(error)))
+
+        await run_notification_channels(
+            [
+                ("Home Assistant", ["ha_action"]),
+                ("mobile", ["mobile_action"]),
+                ("Alexa", ["alexa_action"]),
+            ],
+            runner,
+            on_error,
+        )
+
+        self.assertEqual(attempted, ["Home Assistant", "mobile", "Alexa"])
+        self.assertEqual(errors, [("mobile", "push service unavailable")])
+
+    async def test_empty_channel_is_skipped(self):
+        attempted = []
+
+        async def runner(label, sequence):
+            attempted.append(label)
+
+        await run_notification_channels(
+            [("Home Assistant", []), ("Alexa", ["announce"])],
+            runner,
+            lambda label, error: self.fail("unexpected notification error"),
+        )
+
+        self.assertEqual(attempted, ["Alexa"])
 
 
 
