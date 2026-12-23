@@ -3,10 +3,10 @@
     "step": {
       "user": {
         "title": "Room Heating einrichten",
-        "description": "Wähle einen Raum und die zugehörige Better-Thermostat-Climate-Entität.",
+        "description": "Wähle einen Raum und die zugehörige Climate-Entität in Home Assistant.",
         "data": {
           "room_name": "Raumname",
-          "climate_entity": "Better-Thermostat-Gerät",
+          "climate_entity": "Thermostat (Climate-Entität)",
           "battery_entity": "TRV-Batteriesensor (optional)",
           "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
           "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
@@ -19,16 +19,16 @@
     },
     "error": {
       "invalid_schedule": "Der Wochenplan ist ungültig.",
-      "invalid_climate": "Bitte eine Better-Thermostat-Climate-Entität auswählen."
+      "invalid_climate": "Bitte eine Climate-Entität auswählen."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Room Heating Einstellungen",
-        "description": "Better-Thermostat-Gerät, Temperaturen und Wochenplan bearbeiten.",
+        "description": "Thermostat, Temperaturen und Wochenplan bearbeiten.",
         "data": {
-          "climate_entity": "Better-Thermostat-Gerät",
+          "climate_entity": "Thermostat (Climate-Entität)",
           "battery_entity": "TRV-Batteriesensor (optional)",
           "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
           "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
