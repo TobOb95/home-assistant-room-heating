@@ -7,7 +7,7 @@ from .const import CONF_COMFORT, CONF_ECO, CONF_ROOM, CONF_SCHEDULE, CONF_VACATI
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([TargetSensor(coordinator), ModeSensor(coordinator), CurrentTemperatureSensor(coordinator), DeviationSensor(coordinator), DiagnosticSensor(coordinator)])
+    async_add_entities([TargetSensor(coordinator), ModeSensor(coordinator), CurrentTemperatureSensor(coordinator), DeviationSensor(coordinator), DiagnosticSensor(coordinator), BatterySensor(coordinator)])
 
 class Base(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
@@ -88,3 +88,12 @@ class DiagnosticSensor(Base):
             "heating_blocked_by": data.get("heating_blocked_by"),
             "hvac_action": data.get("hvac_action"),
         }
+
+class BatterySensor(Base):
+    _attr_name = "TRV-Batteriestand"
+    _attr_native_unit_of_measurement = "%"
+    _attr_icon = "mdi:battery"
+    @property
+    def unique_id(self): return self.coordinator.entry.entry_id + "_battery_level"
+    @property
+    def native_value(self): return (self.coordinator.data or {}).get("battery_level")
