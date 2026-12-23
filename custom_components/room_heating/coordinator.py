@@ -18,7 +18,7 @@ from .const import (
     DEFAULT_SCHEDULE,
 )
 from .validation import validate_schedule
-from .validation import target_for_schedule
+from .validation import target_for_schedule, temperature_deviation_diagnostic
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -185,21 +185,14 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     self._deviation_direction = direction
                     self._deviation_target = float(target)
 
-                if now - self._deviation_since >= timedelta(minutes=15):
-                    if direction == "warm":
-                        diagnostic = (
-                            f"Raum deutlich zu warm: Ist {current_temperature_value:.1f} °C, "
-                            f"Soll {float(target):.1f} °C ({deviation:+.1f} °C)"
-                        )
-                    else:
-                        diagnostic = (
-                            f"Solltemperatur wird nicht erreicht: Ist {current_temperature_value:.1f} °C, "
-                            f"Soll {float(target):.1f} °C ({deviation:+.1f} °C)"
-                        )
-                    diagnostic_warning = True
-                else:
+                elapsed_minutes = (now - self._deviation_since).total_seconds() / 60
+                diagnostic, diagnostic_warning = temperature_deviation_diagnostic(
+                    deviation, elapsed_minutes
+                )
+                if diagnostic_warning:
                     diagnostic = (
-                        f"Temperaturabweichung wird beobachtet: {deviation:+.1f} °C"
+                        f"{diagnostic}: Ist {current_temperature_value:.1f} °C, "
+                        f"Soll {float(target):.1f} °C"
                     )
             else:
                 self._deviation_since = None
