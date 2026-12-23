@@ -104,6 +104,11 @@ def temperature_deviation_diagnostic(deviation, elapsed_minutes):
     )
 
 
+def diagnostic_warning_started(previous_warning, warning):
+    """Return whether a diagnostic warning has just transitioned to active."""
+    return bool(warning and not previous_warning)
+
+
 def trv_temperature_source_warnings(sources):
     """Return warnings for selected TRVZB temperature-source entities."""
     warnings = []
