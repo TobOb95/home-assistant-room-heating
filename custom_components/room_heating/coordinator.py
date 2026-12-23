@@ -40,7 +40,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self.manual_target = None
         self.manual_context = None
         self.status = "unknown"
-        self._large_deviation_since = None
+        self._deviation_since = None
+        self._deviation_direction = None
+        self._deviation_target = None
 
     @property
     def opts(self):
@@ -140,35 +142,68 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     battery_level = None
             heating_blocked_by = state.attributes.get("heating_blocked_by")
             hvac_action = state.attributes.get("hvac_action")
+            try:
+                current_temperature_value = float(current_temperature)
+            except (TypeError, ValueError):
+                current_temperature_value = None
+
             deviation = (
-                round(float(current_temperature) - float(target), 1)
-                if isinstance(current_temperature, (int, float))
+                round(current_temperature_value - float(target), 1)
+                if current_temperature_value is not None
                 else None
             )
             diagnostic = "Keine Auffälligkeit"
             diagnostic_warning = False
 
             if heating_blocked_by:
-                self._large_deviation_since = None
+                self._deviation_since = None
+                self._deviation_direction = None
+                self._deviation_target = None
                 diagnostic = f"Heizung blockiert: {heating_blocked_by}"
-            elif not isinstance(current_temperature, (int, float)):
+            elif current_temperature_value is None:
+                self._deviation_since = None
+                self._deviation_direction = None
+                self._deviation_target = None
                 diagnostic = "Raumtemperatur von Better Thermostat nicht verfügbar oder ungültig"
                 diagnostic_warning = True
-            elif not 5 <= float(current_temperature) <= 40:
+            elif not 5 <= current_temperature_value <= 40:
+                self._deviation_since = None
+                self._deviation_direction = None
+                self._deviation_target = None
                 diagnostic = "Unplausibler Raumtemperaturwert"
                 diagnostic_warning = True
-            elif abs(deviation) >= 8:
-                if self._large_deviation_since is None:
-                    self._large_deviation_since = now
-                if now - self._large_deviation_since >= timedelta(minutes=10):
-                    diagnostic = (
-                        f"Ungewöhnlich große Temperaturabweichung: {deviation:+.1f} °C"
-                    )
+            elif abs(deviation) >= 1.5:
+                direction = "warm" if deviation > 0 else "cold"
+                if (
+                    self._deviation_since is None
+                    or self._deviation_direction != direction
+                    or self._deviation_target is None
+                    or abs(self._deviation_target - float(target)) >= 0.5
+                ):
+                    self._deviation_since = now
+                    self._deviation_direction = direction
+                    self._deviation_target = float(target)
+
+                if now - self._deviation_since >= timedelta(minutes=15):
+                    if direction == "warm":
+                        diagnostic = (
+                            f"Raum deutlich zu warm: Ist {current_temperature_value:.1f} °C, "
+                            f"Soll {float(target):.1f} °C ({deviation:+.1f} °C)"
+                        )
+                    else:
+                        diagnostic = (
+                            f"Solltemperatur wird nicht erreicht: Ist {current_temperature_value:.1f} °C, "
+                            f"Soll {float(target):.1f} °C ({deviation:+.1f} °C)"
+                        )
                     diagnostic_warning = True
                 else:
-                    diagnostic = "Große Temperaturabweichung – Prüfung läuft"
+                    diagnostic = (
+                        f"Temperaturabweichung wird beobachtet: {deviation:+.1f} °C"
+                    )
             else:
-                self._large_deviation_since = None
+                self._deviation_since = None
+                self._deviation_direction = None
+                self._deviation_target = None
 
             if battery_level is not None and battery_level <= 20:
                 battery_message = f"TRV-Batterie niedrig: {battery_level:.0f} %"
