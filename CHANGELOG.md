@@ -1,3 +1,11 @@
+## Unreleased
+
+- Better-Thermostat-Climate-Entität in der Einrichtung und in den Einstellungen gezielt auswählen.
+- Raum-Isttemperatur, Soll-Ist-Abweichung und Diagnosemeldung als Sensoren ergänzen.
+- Fenster-/Tür- und andere Heizsperren aus `heating_blocked_by` in der Diagnose berücksichtigen.
+- Auffällige Temperaturabweichungen (mindestens 8 °C über zehn Minuten) melden.
+- Optionalen Zigbee2MQTT-Batteriesensor auswählen und bei höchstens 20 % warnen.
+
 # Changelog
 
 ## 1.0.5
