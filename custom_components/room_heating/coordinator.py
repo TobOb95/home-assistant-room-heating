@@ -19,7 +19,11 @@ from .const import (
     DEFAULT_SCHEDULE,
 )
 from .validation import validate_schedule
-from .validation import target_for_schedule, temperature_deviation_diagnostic
+from .validation import (
+    target_for_schedule,
+    temperature_deviation_diagnostic,
+    trv_temperature_source_warnings,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -218,17 +222,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     "state": selector_value,
                     "name": friendly_name,
                 })
-                if selector_value in ("remote_source_offline", "local_temperature"):
-                    message = (
-                        f"TRV-Temperaturquelle gestört: {friendly_name} "
-                        f"({selector_value})"
-                    )
-                    diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
-                    diagnostic_warning = True
-                elif selector_value in ("unknown", "unavailable"):
-                    message = f"TRV-Temperaturquellen-Status nicht verfügbar: {friendly_name}"
-                    diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
-                    diagnostic_warning = True
+            
+            for message in trv_temperature_source_warnings(trv_sensor_status):
+                diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
+                diagnostic_warning = True
 
             if battery_level is not None and battery_level <= 20:
                 battery_message = f"TRV-Batterie niedrig: {battery_level:.0f} %"
