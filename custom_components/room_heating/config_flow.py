@@ -9,7 +9,8 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_BATTERY, CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE,
     CONF_VACATION_TEMP, CONF_TRV_SENSOR_SELECTORS, CONF_NOTIFY_HA_ACTION,
-    CONF_NOTIFY_MOBILE_ACTION, CONF_NOTIFY_ALEXA_ACTION, DEFAULT_SCHEDULE, DOMAIN
+    CONF_NOTIFY_MOBILE_ACTION, CONF_NOTIFY_ALEXA_ACTION, CONF_SCHOOL_HOLIDAYS_ENABLED,
+    CONF_SCHOOL_HOLIDAYS_STATE, SCHOOL_HOLIDAY_STATES, DEFAULT_SCHEDULE, DOMAIN
 )
 from .validation import validate_schedule
 
@@ -96,6 +97,11 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
         current = {**self.config_entry.data, **self.config_entry.options}
         schedule = current.get(CONF_SCHEDULE, DEFAULT_SCHEDULE)
         if user_input:
+            if user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED) and not user_input.get(CONF_SCHOOL_HOLIDAYS_STATE):
+                return self.async_show_form(
+                    step_id="init", data_schema=self._schema(current, schedule),
+                    errors={"base": "school_holidays_state_required"}
+                )
             try:
                 parsed = _schedule_from_input(user_input)
             except (ValueError, TypeError, KeyError, json.JSONDecodeError):
@@ -115,6 +121,8 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                 CONF_ECO: float(user_input[CONF_ECO]),
                 CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
                 CONF_VACATION: bool(current.get(CONF_VACATION, False)),
+                CONF_SCHOOL_HOLIDAYS_ENABLED: bool(user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False)),
+                CONF_SCHOOL_HOLIDAYS_STATE: user_input.get(CONF_SCHOOL_HOLIDAYS_STATE),
                 CONF_SCHEDULE: parsed,
             })
         return self.async_show_form(step_id="init", data_schema=self._schema(current, schedule))
@@ -130,6 +138,13 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_COMFORT, default=current.get(CONF_COMFORT, 21.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
+            vol.Optional(CONF_SCHOOL_HOLIDAYS_ENABLED, default=current.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False)): bool,
+            vol.Optional(CONF_SCHOOL_HOLIDAYS_STATE, default=current.get(CONF_SCHOOL_HOLIDAYS_STATE)): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[{"value": code, "label": name} for code, name in SCHOOL_HOLIDAY_STATES.items()],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
         }
         for day, name in DAY_NAMES.items():
             fields[vol.Required(f"day_{day}", default=_schedule_text(schedule, day))] = str
