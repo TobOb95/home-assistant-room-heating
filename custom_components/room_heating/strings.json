@@ -9,6 +9,12 @@
           "climate_entity": "Better-Thermostat-Gerät",
           "battery_entity": "TRV-Batteriesensor (optional)",
           "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
+          "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
+          "notify_mobile_action": "Smartphone-Push (optional)",
+          "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
+          "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
+          "notify_mobile_action": "Smartphone-Push (optional)",
+          "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
           "comfort_temperature": "Komforttemperatur",
           "eco_temperature": "Eco-Temperatur"
         }
