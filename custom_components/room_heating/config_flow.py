@@ -12,7 +12,7 @@ from .const import (
     CONF_NOTIFY_MOBILE_ACTION, CONF_NOTIFY_ALEXA_ACTION, CONF_SCHOOL_HOLIDAYS_ENABLED,
     CONF_SCHOOL_HOLIDAYS_STATE, SCHOOL_HOLIDAY_STATES, DEFAULT_SCHEDULE, DOMAIN
 )
-from .validation import build_options_payload, validate_schedule
+from .validation import build_options_payload, validate_room_name, validate_schedule
 
 DAY_NAMES = {
     "0": "Montag", "1": "Dienstag", "2": "Mittwoch",
@@ -62,16 +62,20 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input:
-            if not user_input[CONF_CLIMATE].startswith("climate."):
+            try:
+                room_name = validate_room_name(user_input["room_name"])
+            except (ValueError, TypeError):
+                errors["base"] = "invalid_room_name"
+            if not errors and not user_input[CONF_CLIMATE].startswith("climate."):
                 errors["base"] = "invalid_climate"
-            else:
+            if not errors:
                 await self.async_set_unique_id(
-                    user_input["room_name"].strip().lower() + "_" + user_input[CONF_CLIMATE]
+                    room_name.lower() + "_" + user_input[CONF_CLIMATE]
                 )
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=user_input["room_name"],
-                    data={**user_input, CONF_SCHEDULE: DEFAULT_SCHEDULE},
+                    title=room_name,
+                    data={**user_input, "room_name": room_name, CONF_SCHEDULE: DEFAULT_SCHEDULE},
                 )
 
         schema = vol.Schema({
