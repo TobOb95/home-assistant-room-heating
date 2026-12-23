@@ -87,6 +87,7 @@ class DiagnosticSensor(Base):
             "warning": data.get("diagnostic_warning", False),
             "heating_blocked_by": data.get("heating_blocked_by"),
             "hvac_action": data.get("hvac_action"),
+            "trv_temperature_sources": data.get("trv_temperature_sources", []),
         }
 
 class BatterySensor(Base):
