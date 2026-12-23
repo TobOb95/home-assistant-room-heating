@@ -1,0 +1,37 @@
+name: Room Heating checks
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feature/better-thermostat-diagnostics
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Unit tests and syntax checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Compile Python files
+        run: python -m compileall -q custom_components tests
+
+      - name: Validate integration JSON
+        run: |
+          python -m json.tool custom_components/room_heating/manifest.json > /dev/null
+          python -m json.tool custom_components/room_heating/strings.json > /dev/null
+          python -m json.tool custom_components/room_heating/translations/de.json > /dev/null
