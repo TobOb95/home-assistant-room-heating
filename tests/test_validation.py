@@ -20,6 +20,7 @@ temperature_deviation_diagnostic = _VALIDATION.temperature_deviation_diagnostic
 trv_temperature_source_warnings = _VALIDATION.trv_temperature_source_warnings
 thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnostic
 diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
+battery_sensor_warning = _VALIDATION.battery_sensor_warning
 schedule_context = _VALIDATION.schedule_context
 
 
@@ -208,6 +209,21 @@ class DiagnosticNotificationEdgeTests(unittest.TestCase):
         self.assertFalse(diagnostic_warning_started(False, False))
         self.assertFalse(diagnostic_warning_started(True, False))
 
+
+
+class BatterySensorDiagnosticTests(unittest.TestCase):
+    def test_unconfigured_battery_sensor_is_ignored(self):
+        self.assertIsNone(battery_sensor_warning(None, None))
+
+    def test_unavailable_selected_sensor_warns(self):
+        self.assertIn("nicht verfügbar", battery_sensor_warning("sensor.trv_battery", "unavailable"))
+
+    def test_invalid_battery_value_warns(self):
+        self.assertIn("Ungültiger", battery_sensor_warning("sensor.trv_battery", "unknownish"))
+        self.assertIn("Ungültiger", battery_sensor_warning("sensor.trv_battery", "140"))
+
+    def test_valid_battery_value_has_no_sensor_warning(self):
+        self.assertIsNone(battery_sensor_warning("sensor.trv_battery", "55"))
 
 
 class ThermostatAvailabilityDiagnosticTests(unittest.TestCase):
