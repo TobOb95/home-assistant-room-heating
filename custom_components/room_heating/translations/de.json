@@ -8,6 +8,7 @@
           "room_name": "Raumname",
           "climate_entity": "Better-Thermostat-Gerät",
           "battery_entity": "TRV-Batteriesensor (optional)",
+          "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
           "comfort_temperature": "Komforttemperatur",
           "eco_temperature": "Eco-Temperatur"
         }
@@ -26,6 +27,7 @@
         "data": {
           "climate_entity": "Better-Thermostat-Gerät",
           "battery_entity": "TRV-Batteriesensor (optional)",
+          "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
           "comfort_temperature": "Komforttemperatur",
           "eco_temperature": "Eco-Temperatur",
           "vacation_temperature": "Urlaubstemperatur",
