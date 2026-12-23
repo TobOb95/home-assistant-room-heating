@@ -36,6 +36,7 @@ from .validation import (
     battery_sensor_warning,
     school_holiday_active,
     validate_school_holidays,
+    school_holiday_refresh_due,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -134,13 +135,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self._school_holidays_last_fetch = None
             self._school_holidays_state_code = state_code
 
-        retry_after = timedelta(hours=6)
-        refresh_after = timedelta(hours=24)
-        due = (
-            self._school_holidays_last_fetch is None
-            or now - self._school_holidays_last_fetch >= (
-                retry_after if self._school_holidays_error else refresh_after
-            )
+        due = school_holiday_refresh_due(
+            self._school_holidays_last_fetch,
+            now,
+            last_error=bool(self._school_holidays_error),
         )
         if due:
             self._school_holidays_last_fetch = now
