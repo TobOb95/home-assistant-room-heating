@@ -26,7 +26,7 @@ Für jeden Raum richtest du einen eigenen Room-Heating-Eintrag ein und fügst ei
 
 - Home Assistant 2024.11 oder neuer
 - [HACS](https://www.hacs.xyz/)
-- Eine vorhandene Climate-Entität für jeden Raum, den du einrichten möchtest
+- Eine vorhandene Climate-Entität für jeden Raum, den du einrichten möchtest (Better Thermostat wird für zusätzliche Fenster- und Heizsperrendiagnosen unterstützt)
 
 Zusätzliche Home-Assistant-Funktionen: Lokale Markenbilder werden ab Home Assistant 2026.3 unterstützt. Automatische Raumvorschläge im Karteneditor gibt es ab Home Assistant 2026.6. Die Integration und Karte lassen sich auch ohne diese Komfortfunktionen verwenden.
 
@@ -71,7 +71,7 @@ Ab Home Assistant 2026.6 kann der Karteneditor außerdem einen passenden Raum vo
 
 ## Diagnose und TRV-Batterie
 
-In den Room-Heating-Einstellungen kannst du die Better-Thermostat-Climate-Entität auswählen. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Soll-Ist-Abweichung von mindestens 1,5 °C wird zunächst beobachtet und nach 15 Minuten als auffällig gemeldet. Dabei werden beide Richtungen unterschieden: ein Raum, der deutlich wärmer als gewünscht ist, und ein Raum, der die Solltemperatur nicht erreicht. Der Beobachtungszeitraum beginnt bei einem Richtungswechsel oder einer Änderung des Sollwerts erneut. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
+In den Room-Heating-Einstellungen kannst du jede Climate-Entität in Home Assistant auswählen. Room Heating übergibt den Zeitplan-Sollwert an diese Entität. Better-Thermostat-spezifische Angaben wie `heating_blocked_by` werden zusätzlich ausgewertet, wenn die ausgewählte Entität sie bereitstellt. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Soll-Ist-Abweichung von mindestens 1,5 °C wird zunächst beobachtet und nach 15 Minuten als auffällig gemeldet. Dabei werden beide Richtungen unterschieden: ein Raum, der deutlich wärmer als gewünscht ist, und ein Raum, der die Solltemperatur nicht erreicht. Der Beobachtungszeitraum beginnt bei einem Richtungswechsel oder einer Änderung des Sollwerts erneut. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
 
 Optional kannst du in den Einstellungen einen als Batterie-Sensor klassifizierten Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
 
