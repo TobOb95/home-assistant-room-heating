@@ -22,7 +22,7 @@ from .const import (
 from .coordinator import RoomHeatingCoordinator
 from .validation import validate_schedule
 
-PLATFORMS = ["sensor", "switch"]
+PLATFORMS = ["sensor", "switch", "binary_sensor"]
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
