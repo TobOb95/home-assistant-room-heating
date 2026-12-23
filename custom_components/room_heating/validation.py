@@ -152,7 +152,7 @@ def trv_temperature_source_warnings(sources):
 def thermostat_availability_diagnostic(state, heating_blocked_by=None):
     """Return a warning for an unavailable or blocked Better Thermostat."""
     if state in (None, "unknown", "unavailable"):
-        return "Better Thermostat nicht verfügbar", True
+        return "Thermostat nicht verfügbar", True
     if heating_blocked_by:
         return f"Heizung blockiert: {heating_blocked_by}", True
     return None, False
