@@ -12,7 +12,7 @@ from .const import (
     CONF_NOTIFY_MOBILE_ACTION, CONF_NOTIFY_ALEXA_ACTION, CONF_SCHOOL_HOLIDAYS_ENABLED,
     CONF_SCHOOL_HOLIDAYS_STATE, SCHOOL_HOLIDAY_STATES, DEFAULT_SCHEDULE, DOMAIN
 )
-from .validation import validate_schedule
+from .validation import build_options_payload, validate_schedule
 
 DAY_NAMES = {
     "0": "Montag", "1": "Dienstag", "2": "Mittwoch",
@@ -109,22 +109,9 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
                     step_id="init", data_schema=self._schema(current, schedule),
                     errors={"base": "invalid_schedule"}
                 )
-            return self.async_create_entry(data={
-                CONF_CLIMATE: user_input[CONF_CLIMATE],
-                # Persist None explicitly so an optional battery sensor can be cleared.
-                CONF_BATTERY: user_input.get(CONF_BATTERY),
-                CONF_TRV_SENSOR_SELECTORS: user_input.get(CONF_TRV_SENSOR_SELECTORS, []),
-                CONF_NOTIFY_HA_ACTION: user_input.get(CONF_NOTIFY_HA_ACTION, []),
-                CONF_NOTIFY_MOBILE_ACTION: user_input.get(CONF_NOTIFY_MOBILE_ACTION, []),
-                CONF_NOTIFY_ALEXA_ACTION: user_input.get(CONF_NOTIFY_ALEXA_ACTION, []),
-                CONF_COMFORT: float(user_input[CONF_COMFORT]),
-                CONF_ECO: float(user_input[CONF_ECO]),
-                CONF_VACATION_TEMP: float(user_input[CONF_VACATION_TEMP]),
-                CONF_VACATION: bool(current.get(CONF_VACATION, False)),
-                CONF_SCHOOL_HOLIDAYS_ENABLED: bool(user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False)),
-                CONF_SCHOOL_HOLIDAYS_STATE: user_input.get(CONF_SCHOOL_HOLIDAYS_STATE),
-                CONF_SCHEDULE: parsed,
-            })
+            return self.async_create_entry(
+                data=build_options_payload(user_input, current, parsed)
+            )
         return self.async_show_form(step_id="init", data_schema=self._schema(current, schedule))
 
     def _schema(self, current, schedule):
