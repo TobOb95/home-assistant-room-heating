@@ -43,12 +43,15 @@
           "day_3": "Thursday",
           "day_4": "Friday",
           "day_5": "Saturday",
-          "day_6": "Sunday"
+          "day_6": "Sunday",
+          "school_holidays_enabled": "Enable automatic school holidays (optional)",
+          "school_holidays_state": "Federal state for school holidays"
         }
       }
     },
     "error": {
-      "invalid_schedule": "The weekly schedule is invalid."
+      "invalid_schedule": "The weekly schedule is invalid.",
+      "school_holidays_state_required": "Select a federal state when automatic school holidays are enabled."
     }
   }
 }
