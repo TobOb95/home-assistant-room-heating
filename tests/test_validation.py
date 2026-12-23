@@ -29,8 +29,35 @@ school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
 vacation_mode_active = _VALIDATION.vacation_mode_active
 target_needs_update = _VALIDATION.target_needs_update
+clamp_target_temperature = _VALIDATION.clamp_target_temperature
 validate_school_holidays = _VALIDATION.validate_school_holidays
 
+
+
+
+class ClampTargetTemperatureTests(unittest.TestCase):
+    def test_keeps_target_inside_supported_range(self):
+        self.assertEqual(clamp_target_temperature(20, 7, 28), (20.0, False))
+
+    def test_clamps_below_minimum(self):
+        self.assertEqual(clamp_target_temperature(5, 7, 28), (7.0, True))
+
+    def test_clamps_above_maximum(self):
+        self.assertEqual(clamp_target_temperature(30, 7, 28), (28.0, True))
+
+    def test_accepts_numeric_string_limits(self):
+        self.assertEqual(clamp_target_temperature(5, "7", "28"), (7.0, True))
+
+    def test_ignores_missing_or_invalid_limits(self):
+        self.assertEqual(clamp_target_temperature(5, None, 28), (5.0, False))
+        self.assertEqual(clamp_target_temperature(5, "bad", 28), (5.0, False))
+        self.assertEqual(clamp_target_temperature(5, 28, 7), (5.0, False))
+
+    def test_rejects_non_finite_requested_target(self):
+        for value in (float("nan"), float("inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    clamp_target_temperature(value, 7, 28)
 
 
 class TargetNeedsUpdateTests(unittest.TestCase):
