@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def validate_schedule(value):
@@ -210,3 +210,11 @@ def thermostat_availability_diagnostic(state, heating_blocked_by=None):
     if heating_blocked_by:
         return f"Heizung blockiert: {heating_blocked_by}", True
     return None, False
+
+
+def school_holiday_refresh_due(last_fetch, now, last_error=False):
+    """Return whether cached school-holiday data should be refreshed."""
+    if last_fetch is None:
+        return True
+    interval = timedelta(hours=6 if last_error else 24)
+    return now - last_fetch >= interval
