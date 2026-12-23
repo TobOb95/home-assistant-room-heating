@@ -132,6 +132,17 @@ def diagnostic_warning_started(previous_warning, warning):
     return bool(warning and not previous_warning)
 
 
+async def run_notification_channels(channels, runner, on_error):
+    """Run each configured notification channel independently."""
+    for label, sequence in channels:
+        if not sequence:
+            continue
+        try:
+            await runner(label, sequence)
+        except Exception as err:
+            on_error(label, err)
+
+
 def trv_temperature_source_warnings(sources):
     """Return warnings for selected TRVZB temperature-source entities."""
     warnings = []
