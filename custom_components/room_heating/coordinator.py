@@ -33,6 +33,7 @@ from .validation import (
     trv_temperature_source_warnings,
     thermostat_availability_diagnostic,
     diagnostic_warning_started,
+    run_notification_channels,
     battery_sensor_warning,
     school_holiday_active,
     validate_school_holidays,
@@ -183,25 +184,30 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             "current_temperature": current_temperature,
             "target_temperature": target,
         }
-        for key, label in (
-            (CONF_NOTIFY_HA_ACTION, "Home Assistant"),
-            (CONF_NOTIFY_MOBILE_ACTION, "mobile"),
-            (CONF_NOTIFY_ALEXA_ACTION, "Alexa"),
-        ):
-            sequence = self.opts.get(key) or []
-            if not sequence:
-                continue
-            try:
-                script = Script(
-                    self.hass,
-                    sequence,
-                    f"Room Heating {label} notification",
-                    "room_heating",
-                    variables=variables,
-                )
-                await script.async_run()
-            except Exception:
-                _LOGGER.exception("Could not run %s notification action", label)
+        async def run_channel(label, sequence):
+            script = Script(
+                self.hass,
+                sequence,
+                f"Room Heating {label} notification",
+                "room_heating",
+                variables=variables,
+            )
+            await script.async_run()
+
+        def log_channel_error(label, err):
+            _LOGGER.error(
+                "Could not run %s notification action: %s",
+                label,
+                err,
+                exc_info=(type(err), err, err.__traceback__),
+            )
+
+        channels = (
+            ("Home Assistant", self.opts.get(CONF_NOTIFY_HA_ACTION) or []),
+            ("mobile", self.opts.get(CONF_NOTIFY_MOBILE_ACTION) or []),
+            ("Alexa", self.opts.get(CONF_NOTIFY_ALEXA_ACTION) or []),
+        )
+        await run_notification_channels(channels, run_channel, log_channel_error)
 
     async def async_update(self, now=None):
         now = now or dt_util.now()
