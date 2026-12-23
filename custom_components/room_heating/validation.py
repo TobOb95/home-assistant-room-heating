@@ -5,6 +5,28 @@ import json
 from datetime import datetime, timedelta
 
 
+def build_options_payload(user_input, current, parsed_schedule):
+    """Build a complete options payload while preserving independent vacation mode."""
+    return {
+        "climate_entity": user_input["climate_entity"],
+        "battery_entity": user_input.get("battery_entity"),
+        "trv_temperature_sensor_selectors": user_input.get("trv_temperature_sensor_selectors", []),
+        "notify_ha_action": user_input.get("notify_ha_action", []),
+        "notify_mobile_action": user_input.get("notify_mobile_action", []),
+        "notify_alexa_action": user_input.get("notify_alexa_action", []),
+        "comfort_temperature": float(user_input["comfort_temperature"]),
+        "eco_temperature": float(user_input["eco_temperature"]),
+        "vacation_temperature": float(user_input["vacation_temperature"]),
+        "vacation": bool(current.get("vacation", False)),
+        "school_holidays_enabled": bool(user_input.get("school_holidays_enabled", False)),
+        "school_holidays_state": (
+            user_input.get("school_holidays_state")
+            if user_input.get("school_holidays_enabled") else None
+        ),
+        "schedule": parsed_schedule,
+    }
+
+
 def validate_schedule(value):
     """Parse and validate a complete seven-day schedule."""
     schedule = json.loads(value) if isinstance(value, str) else value
