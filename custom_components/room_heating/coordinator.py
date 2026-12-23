@@ -146,6 +146,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 current_temperature_value = float(current_temperature)
             except (TypeError, ValueError):
                 current_temperature_value = None
+            current_temperature = current_temperature_value
 
             deviation = (
                 round(current_temperature_value - float(target), 1)
