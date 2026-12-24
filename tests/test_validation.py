@@ -24,6 +24,7 @@ thermostat_availability_diagnostic = _VALIDATION.thermostat_availability_diagnos
 diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
 run_notification_channels = _VALIDATION.run_notification_channels
 battery_sensor_warning = _VALIDATION.battery_sensor_warning
+parse_room_temperature = _VALIDATION.parse_room_temperature
 schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
@@ -471,6 +472,16 @@ class NotificationChannelIsolationTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(attempted, ["Alexa"])
 
+
+
+class RoomTemperatureParsingTests(unittest.TestCase):
+    def test_parses_finite_numeric_values(self):
+        self.assertEqual(parse_room_temperature("19.5"), 19.5)
+
+    def test_rejects_missing_invalid_and_non_finite_values(self):
+        for value in (None, "unknown", "unavailable", "nan", "inf", "-inf"):
+            with self.subTest(value=value):
+                self.assertIsNone(parse_room_temperature(value))
 
 
 class BatterySensorDiagnosticTests(unittest.TestCase):
