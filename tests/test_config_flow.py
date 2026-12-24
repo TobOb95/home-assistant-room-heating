@@ -12,6 +12,9 @@ from custom_components.room_heating.config_flow import (
 from custom_components.room_heating.const import (
     CONF_SCHOOL_HOLIDAYS_ENABLED,
     CONF_SCHOOL_HOLIDAYS_STATE,
+    CONF_NOTIFY_HA_ACTION,
+    CONF_NOTIFY_MOBILE_ACTION,
+    CONF_NOTIFY_ALEXA_ACTION,
     DEFAULT_SCHEDULE,
     SCHOOL_HOLIDAY_STATES,
 )
@@ -60,3 +63,17 @@ def test_all_seven_schedule_days_remain_in_options_schema():
 
     for day in DAY_NAMES:
         assert _key_for(schema, f"day_{day}") in schema.schema
+
+
+def test_notification_action_selectors_preserve_each_channel_independently():
+    configured = {
+        CONF_NOTIFY_HA_ACTION: [{"action": "persistent_notification.create"}],
+        CONF_NOTIFY_MOBILE_ACTION: [{"action": "notify.mobile_app_phone"}],
+        CONF_NOTIFY_ALEXA_ACTION: [{"action": "notify.alexa_media"}],
+    }
+    schema = _schema(configured)
+
+    for field, actions in configured.items():
+        key = _key_for(schema, field)
+        assert isinstance(schema.schema[key], selector.ActionSelector)
+        assert key.default() == actions
