@@ -30,8 +30,38 @@ school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
 vacation_mode_active = _VALIDATION.vacation_mode_active
 target_needs_update = _VALIDATION.target_needs_update
 clamp_target_temperature = _VALIDATION.clamp_target_temperature
+restore_deviation_state = _VALIDATION.restore_deviation_state
+deviation_state_payload = _VALIDATION.deviation_state_payload
 validate_school_holidays = _VALIDATION.validate_school_holidays
 
+
+
+
+
+class DeviationStatePersistenceTests(unittest.TestCase):
+    def test_round_trips_active_deviation_state(self):
+        started = datetime(2026, 12, 24, 8, 15)
+        payload = deviation_state_payload(started, "warm", 18)
+        self.assertEqual(
+            restore_deviation_state(payload),
+            (started, "warm", 18.0),
+        )
+
+    def test_rejects_incomplete_or_invalid_persisted_state(self):
+        for payload in (
+            {},
+            {"_deviation_since": "not-a-date", "_deviation_direction": "warm", "_deviation_target": 18},
+            {"_deviation_since": "2026-12-24T08:15:00", "_deviation_direction": "sideways", "_deviation_target": 18},
+            {"_deviation_since": "2026-12-24T08:15:00", "_deviation_direction": "warm", "_deviation_target": "nan"},
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(restore_deviation_state(payload), (None, None, None))
+
+    def test_clear_payload_removes_timer(self):
+        self.assertEqual(
+            deviation_state_payload(None, None, None),
+            {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None},
+        )
 
 
 
