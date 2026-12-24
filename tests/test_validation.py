@@ -83,7 +83,7 @@ class SchoolHolidayCachePersistenceTests(unittest.TestCase):
 
 class DeviationStatePersistenceTests(unittest.TestCase):
     def test_round_trips_active_deviation_state(self):
-        started = datetime(2026, 12, 24, 8, 15)
+        started = datetime.fromisoformat("2026-12-24T08:15:00+01:00")
         payload = deviation_state_payload(started, "warm", 18)
         self.assertEqual(
             restore_deviation_state(payload),
@@ -95,6 +95,7 @@ class DeviationStatePersistenceTests(unittest.TestCase):
             {},
             {"_deviation_since": "not-a-date", "_deviation_direction": "warm", "_deviation_target": 18},
             {"_deviation_since": "2026-12-24T08:15:00", "_deviation_direction": "sideways", "_deviation_target": 18},
+            {"_deviation_since": "2026-12-24T08:15:00", "_deviation_direction": "warm", "_deviation_target": 18},
             {"_deviation_since": "2026-12-24T08:15:00", "_deviation_direction": "warm", "_deviation_target": "nan"},
         ):
             with self.subTest(payload=payload):
