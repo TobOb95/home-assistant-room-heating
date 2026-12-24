@@ -393,8 +393,20 @@ def school_holiday_refresh_due(last_fetch, now, last_error=False):
     """Return whether cached school-holiday data should be refreshed."""
     if last_fetch is None:
         return True
+    if not isinstance(last_fetch, datetime) or not isinstance(now, datetime):
+        return True
+    if (
+        last_fetch.tzinfo is None
+        or last_fetch.utcoffset() is None
+        or now.tzinfo is None
+        or now.utcoffset() is None
+    ):
+        return True
     interval = timedelta(hours=6 if last_error else 24)
-    return now - last_fetch >= interval
+    try:
+        return now - last_fetch >= interval
+    except (TypeError, ValueError):
+        return True
 
 
 def vacation_mode_active(manual_vacation, school_holiday_active):
