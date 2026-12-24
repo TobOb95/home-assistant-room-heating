@@ -28,6 +28,7 @@ parse_room_temperature = _VALIDATION.parse_room_temperature
 schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
+restore_school_holiday_cache = _VALIDATION.restore_school_holiday_cache
 vacation_mode_active = _VALIDATION.vacation_mode_active
 target_needs_update = _VALIDATION.target_needs_update
 clamp_target_temperature = _VALIDATION.clamp_target_temperature
@@ -608,6 +609,61 @@ class SchoolHolidayRefreshTimingTests(unittest.TestCase):
         fetched = datetime(2026, 12, 22, 6, 0, tzinfo=timezone.utc)
         now = datetime(2026, 12, 23, 6, 0)
         self.assertTrue(school_holiday_refresh_due(fetched, now))
+
+
+class RestoreSchoolHolidayCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.fetched_at = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+        self.options = {
+            "school_holidays_state": "SL",
+            "_school_holidays_cache_state": "SL",
+            "_school_holidays_cache": [
+                {"bundesland": "SL", "start": "2027-07-01", "ende": "2027-07-10"},
+            ],
+            "_school_holidays_fetched_at": self.fetched_at.isoformat(),
+        }
+
+    def test_restores_valid_cache_for_selected_state(self):
+        holidays, fetched_at, state_code = restore_school_holiday_cache(self.options, "SL")
+        self.assertEqual(holidays, [{"start": "2027-07-01", "ende": "2027-07-10"}])
+        self.assertEqual(fetched_at, self.fetched_at)
+        self.assertEqual(state_code, "SL")
+
+    def test_does_not_restore_cache_from_another_state(self):
+        holidays, fetched_at, state_code = restore_school_holiday_cache(self.options, "BY")
+        self.assertEqual(holidays, [])
+        self.assertIsNone(fetched_at)
+        self.assertIsNone(state_code)
+
+    def test_naive_timestamp_keeps_valid_dates_but_forces_refresh(self):
+        options = {
+            **self.options,
+            "_school_holidays_fetched_at": "2026-12-23T12:00:00",
+        }
+        holidays, fetched_at, state_code = restore_school_holiday_cache(options, "SL")
+        self.assertEqual(len(holidays), 1)
+        self.assertIsNone(fetched_at)
+        self.assertEqual(state_code, "SL")
+
+    def test_malformed_timestamp_keeps_valid_dates_but_forces_refresh(self):
+        options = {**self.options, "_school_holidays_fetched_at": "not-a-date"}
+        holidays, fetched_at, state_code = restore_school_holiday_cache(options, "SL")
+        self.assertEqual(len(holidays), 1)
+        self.assertIsNone(fetched_at)
+        self.assertEqual(state_code, "SL")
+
+    def test_malformed_holiday_cache_is_rejected(self):
+        options = {**self.options, "_school_holidays_cache": [{"bundesland": "SL", "start": "bad", "ende": "2027-07-10"}]}
+        holidays, fetched_at, state_code = restore_school_holiday_cache(options, "SL")
+        self.assertEqual(holidays, [])
+        self.assertIsNone(fetched_at)
+        self.assertIsNone(state_code)
+
+    def test_disabled_or_unselected_state_does_not_restore_cache(self):
+        holidays, fetched_at, state_code = restore_school_holiday_cache(self.options, None)
+        self.assertEqual(holidays, [])
+        self.assertIsNone(fetched_at)
+        self.assertIsNone(state_code)
 
 
 class VacationModeTransitionTests(unittest.TestCase):
