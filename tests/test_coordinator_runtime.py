@@ -78,3 +78,49 @@ async def test_failed_set_temperature_is_retried_on_next_update(hass):
     assert attempts == [17.0, 17.0]
     assert coordinator.last_target == 17.0
     assert coordinator.status == "eco"
+
+
+@pytest.mark.parametrize(
+    ("current_temperature", "expected_direction", "expected_warning"),
+    [
+        (19.0, "warm", "Raum deutlich zu warm"),
+        (15.0, "cold", "Solltemperatur wird nicht erreicht"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_sustained_temperature_deviation_is_reported_after_15_minutes(
+    hass, current_temperature, expected_direction, expected_warning
+):
+    """Both warm and cold deviations warn only after the observation window."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": current_temperature,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+
+    # Keep persistence in-memory while exercising the coordinator's real logic.
+    def persist_options(options):
+        entry.options = options
+        coordinator.options_snapshot = dict(options)
+
+    coordinator.update_options = persist_options
+    start = datetime(2026, 12, 24, 12, 0)
+
+    await coordinator.async_update(now=start)
+    assert coordinator.data["diagnostic_warning"] is False
+    assert "wird beobachtet" in coordinator.data["diagnostic"]
+    assert coordinator._deviation_direction == expected_direction
+
+    await coordinator.async_update(now=start.replace(minute=15))
+    assert coordinator.data["diagnostic_warning"] is True
+    assert expected_warning in coordinator.data["diagnostic"]
+    assert coordinator.data["temperature_deviation"] == (
+        2.0 if expected_direction == "warm" else -2.0
+    )
