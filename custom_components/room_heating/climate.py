@@ -53,12 +53,26 @@ class RoomHeatingClimate(ClimateEntity):
 
     @property
     def native_temperature_unit(self):
-        """Use the Home Assistant configured unit used by climate service calls."""
+        """Use the Home Assistant configured unit for modern ClimateEntity APIs."""
+        return self.coordinator.hass.config.units.temperature_unit
+
+    @property
+    def temperature_unit(self):
+        """Compatibility with Home Assistant versions before native unit properties."""
         return self.coordinator.hass.config.units.temperature_unit
 
     @property
     def native_current_temperature(self):
         """Return the selected room thermostat's current temperature."""
+        return self._source_current_temperature()
+
+    @property
+    def current_temperature(self):
+        """Compatibility with Home Assistant versions before native temperature properties."""
+        return self._source_current_temperature()
+
+    def _source_current_temperature(self):
+        """Read a finite room temperature from the selected source thermostat."""
         entity_id = self.coordinator.opts.get(CONF_CLIMATE)
         state = self.coordinator.hass.states.get(entity_id)
         if state is None:
@@ -73,6 +87,15 @@ class RoomHeatingClimate(ClimateEntity):
     @property
     def native_target_temperature(self):
         """Return the effective Room Heating target."""
+        return self._effective_target_temperature()
+
+    @property
+    def target_temperature(self):
+        """Compatibility with Home Assistant versions before native temperature properties."""
+        return self._effective_target_temperature()
+
+    def _effective_target_temperature(self):
+        """Return the current scheduled or temporary target."""
         data = self.coordinator.data or {}
         target = data.get("target")
         return float(target) if target is not None else None
