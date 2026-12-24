@@ -491,3 +491,82 @@ async def test_manual_target_rejects_non_finite_temperature(hass):
     with pytest.raises(ValueError):
         await coordinator.async_set_manual_temperature(float("nan"))
     assert coordinator.manual_target is None
+
+
+
+@pytest.mark.asyncio
+async def test_virtual_climate_exposes_source_temperature_and_effective_target(hass):
+    """The Alexa-facing climate entity exposes the room's real values."""
+    from custom_components.room_heating.climate import RoomHeatingClimate
+
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 18.5,
+            "min_temp": 7,
+            "max_temp": 28,
+        },
+    )
+    coordinator = RoomHeatingCoordinator(hass, make_entry())
+    coordinator.data = {"target": 21.0}
+    coordinator.last_update_success = True
+    entity = RoomHeatingClimate(coordinator)
+
+    assert entity.native_current_temperature == 18.5
+    assert entity.current_temperature == 18.5
+    assert entity.native_target_temperature == 21.0
+    assert entity.target_temperature == 21.0
+    assert entity.min_temp == 7.0
+    assert entity.max_temp == 28.0
+    assert entity.available is True
+
+
+@pytest.mark.asyncio
+async def test_virtual_climate_unavailable_when_source_thermostat_is_unavailable(hass):
+    """The virtual entity must not appear usable if its physical source is offline."""
+    from custom_components.room_heating.climate import RoomHeatingClimate
+
+    hass.states.async_set("climate.test_room", "unavailable")
+    coordinator = RoomHeatingCoordinator(hass, make_entry())
+    coordinator.data = {"target": 20.0}
+    coordinator.last_update_success = True
+    entity = RoomHeatingClimate(coordinator)
+
+    assert entity.available is False
+    assert entity.native_current_temperature is None
+
+
+@pytest.mark.asyncio
+async def test_virtual_climate_set_temperature_uses_room_scheduler(hass):
+    """A voice-assistant target change is routed through the temporary scheduler."""
+    from custom_components.room_heating.climate import RoomHeatingClimate
+    from homeassistant.const import ATTR_TEMPERATURE
+
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 17,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    applied = []
+
+    async def set_temperature(call):
+        applied.append(call.data["temperature"])
+
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    coordinator = RoomHeatingCoordinator(hass, make_entry())
+    coordinator.update_options = lambda options: None
+    entity = RoomHeatingClimate(coordinator)
+
+    await entity.async_set_temperature(**{ATTR_TEMPERATURE: 18.5})
+
+    assert coordinator.manual_target == 18.5
+    assert coordinator.data["target"] == 18.5
+    assert coordinator.data["manual_override"] is True
+    assert applied == [18.5]
