@@ -31,6 +31,9 @@ def build_options_payload(user_input, current, parsed_schedule):
         "eco_temperature": float(user_input["eco_temperature"]),
         "vacation_temperature": float(user_input["vacation_temperature"]),
         "vacation": bool(current.get("vacation", False)),
+        "_deviation_since": current.get("_deviation_since"),
+        "_deviation_direction": current.get("_deviation_direction"),
+        "_deviation_target": current.get("_deviation_target"),
         "school_holidays_enabled": bool(user_input.get("school_holidays_enabled", False)),
         "school_holidays_state": (
             user_input.get("school_holidays_state")
@@ -220,6 +223,29 @@ def target_needs_update(last_target, current_target, target, tolerance=0.1):
         or abs(current_value - target_value) >= tolerance
     )
 
+
+
+def restore_deviation_state(options):
+    """Restore a persisted deviation timer, rejecting incomplete or invalid data."""
+    try:
+        started = datetime.fromisoformat(options.get("_deviation_since", ""))
+        direction = options.get("_deviation_direction")
+        target = float(options.get("_deviation_target"))
+    except (TypeError, ValueError):
+        return None, None, None
+    if direction not in ("warm", "cold") or not math.isfinite(target):
+        return None, None, None
+    return started, direction, target
+
+
+def deviation_state_payload(started, direction, target):
+    """Return serializable option values for the active deviation timer."""
+    if started is None or direction not in ("warm", "cold") or target is None:
+        return {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None}
+    target_value = float(target)
+    if not math.isfinite(target_value):
+        return {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None}
+    return {"_deviation_since": started.isoformat(), "_deviation_direction": direction, "_deviation_target": target_value}
 
 def diagnostic_warning_started(previous_warning, warning):
     """Return whether a diagnostic warning has just transitioned to active."""
