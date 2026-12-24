@@ -1,5 +1,7 @@
 # Room Heating – Heizungspläne für Home Assistant
 
+[English documentation](README.en.md) · **Deutsch**
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/TobOb95/home-assistant-room-heating/main/assets/room-heating-logo.svg" alt="Room Heating Logo" width="180">
 </p>
