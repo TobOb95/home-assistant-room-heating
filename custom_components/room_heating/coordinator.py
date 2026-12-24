@@ -37,6 +37,7 @@ from .validation import (
     battery_sensor_warning,
     school_holiday_active,
     school_holiday_cache_payload,
+    restore_school_holiday_cache,
     validate_school_holidays,
     school_holiday_refresh_due,
     vacation_mode_active,
@@ -78,33 +79,15 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self._restore_school_holiday_cache()
 
     def _restore_school_holiday_cache(self):
-        """Restore validated holiday data saved in config-entry options."""
-        options = self.entry.options
-        state_code = options.get("_school_holidays_cache_state")
-        if state_code != options.get(CONF_SCHOOL_HOLIDAYS_STATE):
-            return
-        try:
-            self._school_holidays = validate_school_holidays(
-                options.get("_school_holidays_cache", []), state_code
-            )
-            fetched_at = options.get("_school_holidays_fetched_at")
-            self._school_holidays_last_fetch = (
-                datetime.fromisoformat(fetched_at) if fetched_at else None
-            )
-            if (
-                self._school_holidays_last_fetch is not None
-                and (
-                    self._school_holidays_last_fetch.tzinfo is None
-                    or self._school_holidays_last_fetch.utcoffset() is None
-                )
-            ):
-                # Keep valid dates, but force a fresh fetch for an unsafe timestamp.
-                self._school_holidays_last_fetch = None
-        except (TypeError, ValueError):
-            self._school_holidays = []
-            self._school_holidays_last_fetch = None
-            return
-        self._school_holidays_state_code = state_code
+        """Restore validated holiday data saved for the currently selected state."""
+        (
+            self._school_holidays,
+            self._school_holidays_last_fetch,
+            self._school_holidays_state_code,
+        ) = restore_school_holiday_cache(
+            self.entry.options,
+            self.entry.options.get(CONF_SCHOOL_HOLIDAYS_STATE),
+        )
 
     def _persist_school_holiday_cache(self):
         """Persist the current validated holiday cache and its fetch timestamp."""
