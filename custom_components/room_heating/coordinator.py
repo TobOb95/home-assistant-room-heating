@@ -323,7 +323,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             if battery_message:
                 diagnostic = f"{diagnostic}; {battery_message}"
                 diagnostic_warning = True
-            if battery_level is not None and battery_level <= 20:
+            if battery_message is None and battery_level is not None and battery_level <= 20:
                 diagnostic = f"{diagnostic}; TRV-Batterie niedrig: {battery_level:.0f} %"
                 diagnostic_warning = True
 
@@ -456,7 +456,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic = f"{diagnostic}; {battery_sensor_diagnostic}" if diagnostic_warning else battery_sensor_diagnostic
                 diagnostic_warning = True
 
-            if battery_level is not None and battery_level <= 20:
+            if battery_sensor_diagnostic is None and battery_level is not None and battery_level <= 20:
                 battery_message = f"TRV-Batterie niedrig: {battery_level:.0f} %"
                 diagnostic = f"{diagnostic}; {battery_message}" if diagnostic_warning else battery_message
                 diagnostic_warning = True
