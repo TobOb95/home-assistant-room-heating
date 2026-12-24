@@ -425,3 +425,69 @@ async def test_school_holiday_state_change_discards_old_cache_before_fetch(hass,
     ]
     assert coordinator._school_holidays_active is False
     assert session.urls[0][0].endswith("/by.json")
+
+
+
+@pytest.mark.asyncio
+async def test_manual_target_is_applied_and_exposed_as_temporary_override(hass):
+    """A virtual-climate target becomes the effective temporary room target."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 17, "min_temp": 5, "max_temp": 30},
+    )
+    applied = []
+
+    async def set_temperature(call):
+        applied.append(call.data["temperature"])
+
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+
+    await coordinator.async_set_manual_temperature(19.5)
+
+    assert coordinator.data["target"] == 19.5
+    assert coordinator.data["manual_override"] is True
+    assert coordinator.manual_target == 19.5
+    assert applied == [19.5]
+
+
+@pytest.mark.asyncio
+async def test_manual_target_expires_when_schedule_context_changes(hass):
+    """A temporary target is discarded when the effective schedule context changes."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 17, "min_temp": 5, "max_temp": 30},
+    )
+    applied = []
+
+    async def set_temperature(call):
+        applied.append(call.data["temperature"])
+
+    hass.services.async_register("climate", "set_temperature", set_temperature)
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+
+    await coordinator.async_set_manual_temperature(19.5)
+    assert coordinator.manual_target == 19.5
+
+    entry.options = {**entry.options, "eco_temperature": 18}
+    await coordinator.async_update(now=datetime(2026, 12, 24, 12, 1))
+
+    assert coordinator.manual_target is None
+    assert coordinator.data["manual_override"] is False
+    assert coordinator.data["target"] == 18.0
+    assert applied == [19.5, 18.0]
+
+
+@pytest.mark.asyncio
+async def test_manual_target_rejects_non_finite_temperature(hass):
+    """Invalid manual targets must not become the active room setpoint."""
+    coordinator = RoomHeatingCoordinator(hass, make_entry())
+    with pytest.raises(ValueError):
+        await coordinator.async_set_manual_temperature(float("nan"))
+    assert coordinator.manual_target is None
