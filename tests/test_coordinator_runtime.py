@@ -673,3 +673,74 @@ async def test_two_rooms_keep_school_holiday_data_independent(hass, monkeypatch)
     assert bavaria_entry.options["_school_holidays_cache_state"] == "BY"
     assert saarland_session.urls[0][0].endswith("/sl.json")
     assert bavaria_session.urls[0][0].endswith("/by.json")
+
+
+
+@pytest.mark.asyncio
+async def test_trv_temperature_source_and_low_battery_warnings_are_exposed(hass):
+    """Selected TRV source problems and low battery remain visible per room."""
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 17,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    hass.states.async_set(
+        "select.trv_living_room_temperature_sensor",
+        "local_temperature",
+        {"friendly_name": "Living room TRV temperature source"},
+    )
+    hass.states.async_set(
+        "select.trv_bedroom_temperature_sensor",
+        "remote_source_offline",
+        {"friendly_name": "Bedroom TRV temperature source"},
+    )
+    hass.states.async_set("sensor.trv_battery", "18", {"unit_of_measurement": "%"})
+
+    coordinator = RoomHeatingCoordinator(
+        hass,
+        make_entry({
+            "trv_temperature_sensor_selectors": [
+                "select.trv_living_room_temperature_sensor",
+                "select.trv_bedroom_temperature_sensor",
+            ],
+            "battery_entity": "sensor.trv_battery",
+        }),
+    )
+    await coordinator.async_update(now=datetime(2026, 12, 24, 12, 0))
+
+    assert coordinator.data["diagnostic_warning"] is True
+    assert "local_temperature" in coordinator.data["diagnostic"]
+    assert "remote_source_offline" in coordinator.data["diagnostic"]
+    assert "18 %" in coordinator.data["diagnostic"]
+    assert coordinator.data["battery_level"] == 18
+    assert len(coordinator.data["trv_temperature_sources"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_trv_and_battery_diagnostics_remain_visible_when_thermostat_unavailable(hass):
+    """Independent TRV diagnostics are not hidden by a missing room thermostat."""
+    hass.states.async_set(
+        "select.trv_temperature_sensor",
+        "local_temperature",
+        {"friendly_name": "TRV temperature source"},
+    )
+    hass.states.async_set("sensor.trv_battery", "unavailable")
+
+    coordinator = RoomHeatingCoordinator(
+        hass,
+        make_entry({
+            "trv_temperature_sensor_selectors": ["select.trv_temperature_sensor"],
+            "battery_entity": "sensor.trv_battery",
+        }),
+    )
+    await coordinator.async_update(now=datetime(2026, 12, 24, 12, 0))
+
+    assert coordinator.data["status"] == "unavailable"
+    assert coordinator.data["diagnostic_warning"] is True
+    assert "TRV temperature source" in coordinator.data["diagnostic"]
+    assert "Batteriesensor nicht verfügbar" in coordinator.data["diagnostic"]
