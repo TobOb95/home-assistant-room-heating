@@ -34,6 +34,9 @@ def build_options_payload(user_input, current, parsed_schedule):
         "_deviation_since": current.get("_deviation_since"),
         "_deviation_direction": current.get("_deviation_direction"),
         "_deviation_target": current.get("_deviation_target"),
+        "_school_holidays_cache": current.get("_school_holidays_cache", []),
+        "_school_holidays_fetched_at": current.get("_school_holidays_fetched_at"),
+        "_school_holidays_cache_state": current.get("_school_holidays_cache_state"),
         "school_holidays_enabled": bool(user_input.get("school_holidays_enabled", False)),
         "school_holidays_state": (
             user_input.get("school_holidays_state")
