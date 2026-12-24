@@ -744,3 +744,72 @@ async def test_trv_and_battery_diagnostics_remain_visible_when_thermostat_unavai
     assert coordinator.data["diagnostic_warning"] is True
     assert "TRV temperature source" in coordinator.data["diagnostic"]
     assert "Batteriesensor nicht verfügbar" in coordinator.data["diagnostic"]
+
+
+
+@pytest.mark.asyncio
+async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypatch):
+    """A recovered diagnostic clears its warning and a later fault notifies again."""
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 17,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    hass.states.async_set(
+        "select.trv_temperature_sensor",
+        "remote_source_offline",
+        {"friendly_name": "TRV temperature source"},
+    )
+    hass.states.async_set("sensor.trv_battery", "18", {"unit_of_measurement": "%"})
+
+    entry = make_entry({
+        "trv_temperature_sensor_selectors": ["select.trv_temperature_sensor"],
+        "battery_entity": "sensor.trv_battery",
+        "notify_ha_action": [{"action": "test.notify"}],
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    notifications = []
+
+    class FakeScript:
+        def __init__(self, _hass, sequence, _name, _domain, variables=None):
+            self.sequence = sequence
+            self.variables = variables
+
+        async def async_run(self):
+            notifications.append(self.variables)
+
+    monkeypatch.setattr(coordinator_module, "Script", FakeScript)
+    now = datetime(2026, 12, 24, 12, 0)
+
+    await coordinator.async_update(now=now)
+    assert coordinator.data["diagnostic_warning"] is True
+    assert len(notifications) == 1
+
+    # Both independent faults recover: normal source and healthy battery.
+    hass.states.async_set(
+        "select.trv_temperature_sensor",
+        "external",
+        {"friendly_name": "TRV temperature source"},
+    )
+    hass.states.async_set("sensor.trv_battery", "65", {"unit_of_measurement": "%"})
+    await coordinator.async_update(now=now)
+    assert coordinator.data["diagnostic_warning"] is False
+    assert len(notifications) == 1
+
+    # A new source failure creates a fresh warning edge.
+    hass.states.async_set(
+        "select.trv_temperature_sensor",
+        "remote_source_offline",
+        {"friendly_name": "TRV temperature source"},
+    )
+    await coordinator.async_update(now=now)
+    assert coordinator.data["diagnostic_warning"] is True
+    assert len(notifications) == 2
+    assert "TRV" in notifications[-1]["message"]
