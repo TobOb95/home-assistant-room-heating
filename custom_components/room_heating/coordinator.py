@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-import math
 import json
 import logging
 
@@ -45,6 +44,7 @@ from .validation import (
     clamp_target_temperature,
     restore_deviation_state,
     deviation_state_payload,
+    parse_room_temperature,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -365,12 +365,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             battery_sensor_diagnostic = battery_sensor_warning(battery_entity, battery_value)
             heating_blocked_by = state.attributes.get("heating_blocked_by")
             hvac_action = state.attributes.get("hvac_action")
-            try:
-                current_temperature_value = float(current_temperature)
-                if not math.isfinite(current_temperature_value):
-                    current_temperature_value = None
-            except (TypeError, ValueError):
-                current_temperature_value = None
+            current_temperature_value = parse_room_temperature(current_temperature)
             current_temperature = current_temperature_value
 
             deviation = (
