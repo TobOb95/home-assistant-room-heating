@@ -33,6 +33,7 @@ target_needs_update = _VALIDATION.target_needs_update
 clamp_target_temperature = _VALIDATION.clamp_target_temperature
 restore_deviation_state = _VALIDATION.restore_deviation_state
 deviation_state_payload = _VALIDATION.deviation_state_payload
+deviation_observation_needs_reset = _VALIDATION.deviation_observation_needs_reset
 validate_school_holidays = _VALIDATION.validate_school_holidays
 school_holiday_cache_payload = _VALIDATION.school_holiday_cache_payload
 
@@ -645,3 +646,33 @@ class VacationModeTransitionTests(unittest.TestCase):
             schedule_context(self.schedule, self.now, 17, manual_and_auto, 16),
             schedule_context(self.schedule, self.now, 17, manual_only, 16),
         )
+
+
+class DeviationObservationResetTests(unittest.TestCase):
+    def test_initial_observation_starts_timer(self):
+        self.assertTrue(deviation_observation_needs_reset(None, None, None, "warm", 20))
+
+    def test_direction_change_restarts_timer(self):
+        self.assertTrue(deviation_observation_needs_reset(
+            datetime(2026, 12, 24, 10, 0), "warm", 20, "cold", 20
+        ))
+
+    def test_target_change_of_point_one_degree_restarts_timer(self):
+        self.assertTrue(deviation_observation_needs_reset(
+            datetime(2026, 12, 24, 10, 0), "warm", 20, "warm", 20.1
+        ))
+
+    def test_same_target_keeps_observation_timer(self):
+        self.assertFalse(deviation_observation_needs_reset(
+            datetime(2026, 12, 24, 10, 0), "warm", 20, "warm", 20
+        ))
+
+    def test_small_float_noise_does_not_restart_timer(self):
+        self.assertFalse(deviation_observation_needs_reset(
+            datetime(2026, 12, 24, 10, 0), "warm", 20, "warm", 20.05
+        ))
+
+    def test_invalid_previous_target_restarts_timer(self):
+        self.assertTrue(deviation_observation_needs_reset(
+            datetime(2026, 12, 24, 10, 0), "warm", "nan", "warm", 20
+        ))
