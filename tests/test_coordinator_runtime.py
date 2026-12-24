@@ -620,3 +620,56 @@ async def test_notification_channels_are_independent_and_only_run_on_warning_edg
     await coordinator._async_notify_diagnostic(False, "Keine Auffälligkeit")
     await coordinator._async_notify_diagnostic(True, "Erneut zu warm")
     assert len(calls) == 6
+
+
+
+@pytest.mark.asyncio
+async def test_two_rooms_keep_school_holiday_data_independent(hass, monkeypatch):
+    """Each room uses and caches only the federal state selected for that room."""
+    from datetime import timezone
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+    saarland_entry = make_entry({
+        "school_holidays_enabled": True,
+        "school_holidays_state": "SL",
+    })
+    bavaria_entry = make_entry({
+        "school_holidays_enabled": True,
+        "school_holidays_state": "BY",
+    })
+    bavaria_entry.entry_id = "bavaria_room"
+    bavaria_entry.title = "Bavaria room"
+    bavaria_entry.data = {"room_name": "Bavaria room", "climate_entity": "climate.test_room"}
+
+    saarland_session = FakeHolidaySession(FakeHolidayResponse(payload=[
+        {"bundesland": "SL", "start": "2026-12-20", "ende": "2026-12-28"},
+        {"bundesland": "BY", "start": "2026-12-01", "ende": "2026-12-05"},
+    ]))
+    bavaria_session = FakeHolidaySession(FakeHolidayResponse(payload=[
+        {"bundesland": "BY", "start": "2026-12-01", "ende": "2026-12-05"},
+        {"bundesland": "SL", "start": "2026-12-20", "ende": "2026-12-28"},
+    ]))
+    sessions = iter([saarland_session, bavaria_session])
+    monkeypatch.setattr(
+        coordinator_module, "async_get_clientsession", lambda _hass: next(sessions)
+    )
+
+    saarland = RoomHeatingCoordinator(hass, saarland_entry)
+    bavaria = RoomHeatingCoordinator(hass, bavaria_entry)
+    saarland.update_options = lambda options: setattr(saarland_entry, "options", options)
+    bavaria.update_options = lambda options: setattr(bavaria_entry, "options", options)
+
+    await saarland._async_refresh_school_holidays(now)
+    await bavaria._async_refresh_school_holidays(now)
+
+    assert saarland._school_holidays == [
+        {"start": "2026-12-20", "ende": "2026-12-28"}
+    ]
+    assert bavaria._school_holidays == [
+        {"start": "2026-12-01", "ende": "2026-12-05"}
+    ]
+    assert saarland_entry.options["_school_holidays_cache_state"] == "SL"
+    assert bavaria_entry.options["_school_holidays_cache_state"] == "BY"
+    assert saarland_session.urls[0][0].endswith("/sl.json")
+    assert bavaria_session.urls[0][0].endswith("/by.json")
