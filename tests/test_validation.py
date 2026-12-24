@@ -25,6 +25,7 @@ diagnostic_warning_started = _VALIDATION.diagnostic_warning_started
 run_notification_channels = _VALIDATION.run_notification_channels
 battery_sensor_warning = _VALIDATION.battery_sensor_warning
 parse_room_temperature = _VALIDATION.parse_room_temperature
+parse_manual_temperature = _VALIDATION.parse_manual_temperature
 schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
@@ -116,6 +117,24 @@ class DeviationStatePersistenceTests(unittest.TestCase):
             {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None},
         )
 
+
+
+class ParseManualTemperatureTests(unittest.TestCase):
+    def test_accepts_numeric_values_and_strings(self):
+        self.assertEqual(parse_manual_temperature(19.5), 19.5)
+        self.assertEqual(parse_manual_temperature("18.5"), 18.5)
+
+    def test_rejects_non_numeric_values(self):
+        for value in (None, "warm", "unknown"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    parse_manual_temperature(value)
+
+    def test_rejects_non_finite_values(self):
+        for value in (float("nan"), float("inf"), float("-inf"), "nan", "inf"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    parse_manual_temperature(value)
 
 
 class ClampTargetTemperatureTests(unittest.TestCase):
