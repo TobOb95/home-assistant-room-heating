@@ -1,6 +1,8 @@
 """Virtual climate entity for a Room Heating room."""
 from __future__ import annotations
 
+import math
+
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature, HVACMode
 from homeassistant.const import ATTR_TEMPERATURE
 from homeassistant.helpers.entity import DeviceInfo
@@ -39,8 +41,15 @@ class RoomHeatingClimate(ClimateEntity):
 
     @property
     def available(self):
-        """The virtual thermostat is available while its coordinator has data."""
-        return self.coordinator.last_update_success and self.coordinator.data is not None
+        """Require both coordinator data and the selected source thermostat."""
+        entity_id = self.coordinator.opts.get(CONF_CLIMATE)
+        state = self.coordinator.hass.states.get(entity_id)
+        return (
+            self.coordinator.last_update_success
+            and self.coordinator.data is not None
+            and state is not None
+            and state.state not in ("unknown", "unavailable")
+        )
 
     @property
     def native_temperature_unit(self):
@@ -56,9 +65,10 @@ class RoomHeatingClimate(ClimateEntity):
             return None
         value = state.attributes.get("current_temperature")
         try:
-            return float(value) if value is not None else None
+            temperature = float(value)
         except (TypeError, ValueError):
             return None
+        return temperature if math.isfinite(temperature) else None
 
     @property
     def native_target_temperature(self):
