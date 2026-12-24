@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import math
 import json
 import logging
 
@@ -366,6 +367,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             hvac_action = state.attributes.get("hvac_action")
             try:
                 current_temperature_value = float(current_temperature)
+                if not math.isfinite(current_temperature_value):
+                    current_temperature_value = None
             except (TypeError, ValueError):
                 current_temperature_value = None
             current_temperature = current_temperature_value
