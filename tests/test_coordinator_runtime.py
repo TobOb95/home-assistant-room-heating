@@ -230,3 +230,64 @@ async def test_recovery_clears_deviation_timer_before_next_warning(hass):
     await coordinator.async_update(now=start.replace(minute=35))
     assert coordinator.data["diagnostic_warning"] is True
     assert "Raum deutlich zu warm" in coordinator.data["diagnostic"]
+
+
+
+@pytest.mark.asyncio
+async def test_deviation_timer_restarts_when_target_changes(hass):
+    """Changing the effective target starts a fresh observation period."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 19, "min_temp": 5, "max_temp": 30},
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+
+    def persist_options(options):
+        entry.options = options
+        coordinator.options_snapshot = dict(options)
+
+    coordinator.update_options = persist_options
+    start = datetime(2026, 12, 24, 12, 0)
+    await coordinator.async_update(now=start)
+    assert coordinator._deviation_since == start
+
+    entry.options = {**entry.options, "eco_temperature": 18}
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 19, "min_temp": 5, "max_temp": 30},
+    )
+    await coordinator.async_update(now=start.replace(minute=10))
+    assert coordinator._deviation_target == 18.0
+    assert coordinator._deviation_since == start.replace(minute=10)
+    assert coordinator.data["diagnostic_warning"] is False
+
+
+@pytest.mark.asyncio
+async def test_unavailable_thermostat_interrupts_deviation_observation(hass):
+    """An unavailable thermostat clears the active deviation timer."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 19, "min_temp": 5, "max_temp": 30},
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+
+    def persist_options(options):
+        entry.options = options
+        coordinator.options_snapshot = dict(options)
+
+    coordinator.update_options = persist_options
+    start = datetime(2026, 12, 24, 12, 0)
+    await coordinator.async_update(now=start)
+    assert coordinator._deviation_since == start
+
+    hass.states.async_set("climate.test_room", "unavailable")
+    await coordinator.async_update(now=start.replace(minute=10))
+    assert coordinator._deviation_since is None
+    assert coordinator._deviation_direction is None
+    assert coordinator.data["diagnostic_warning"] is True
+    assert coordinator.data["status"] == "unavailable"
