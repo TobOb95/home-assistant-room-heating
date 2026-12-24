@@ -483,6 +483,8 @@ class BatterySensorDiagnosticTests(unittest.TestCase):
     def test_invalid_battery_value_warns(self):
         self.assertIn("Ungültiger", battery_sensor_warning("sensor.trv_battery", "unknownish"))
         self.assertIn("Ungültiger", battery_sensor_warning("sensor.trv_battery", "140"))
+        self.assertIn("Ungültiger", battery_sensor_warning("sensor.trv_battery", "nan"))
+        self.assertIn("Ungültiger", battery_sensor_warning("sensor.trv_battery", "inf"))
 
     def test_valid_battery_value_has_no_sensor_warning(self):
         self.assertIsNone(battery_sensor_warning("sensor.trv_battery", "55"))
