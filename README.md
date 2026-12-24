@@ -92,6 +92,10 @@ Die Ferien werden über die öffentliche JSON-API von [schulferiendaten.de](http
 
 **Datenquelle:** [Schulferien-Daten von schulferiendaten.de](https://schulferiendaten.de/). Die API erlaubt private und kommerzielle Nutzung mit sichtbarer Quellenangabe. Die Termine erfolgen ohne Gewähr; maßgeblich sind die Veröffentlichungen der jeweiligen Kultusministerien.
 
+## Benachrichtigungen
+
+In der Einrichtung und in den Raumeinstellungen kannst du optionale Aktionsfolgen für Home-Assistant-Benachrichtigungen, mobile Push-Nachrichten und Alexa-Ansagen konfigurieren. Verwende den Aktionseditor, um die in deiner Installation verfügbaren Dienste oder Geräte auszuwählen. Nicht konfigurierte Kanäle bleiben deaktiviert. Die Vorlagen erhalten die im Integrationscode bereitgestellten Benachrichtigungsvariablen. Alexa-Ansagen benötigen einen passenden Alexa-Media-Player-Dienst oder eine entsprechende Aktion. Prüfe jede Aktionsfolge nach der Einrichtung in Home Assistant.
+
 ## Zeitplan und Temperaturen
 
 - Während einer aktivierten Heizphase verwendet Room Heating die zugehörige Solltemperatur.
