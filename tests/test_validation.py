@@ -41,6 +41,30 @@ school_holiday_cache_payload = _VALIDATION.school_holiday_cache_payload
 
 
 class SchoolHolidayCachePersistenceTests(unittest.TestCase):
+    def test_options_updates_preserve_persisted_holiday_cache(self):
+        cache = [{"bundesland": "SL", "start": "2026-12-21", "ende": "2027-01-02"}]
+        current = {
+            "vacation": False,
+            "_school_holidays_cache": cache,
+            "_school_holidays_fetched_at": "2026-12-20T12:00:00+01:00",
+            "_school_holidays_cache_state": "SL",
+        }
+        user_input = {
+            "climate_entity": "climate.living_room",
+            "comfort_temperature": 21,
+            "eco_temperature": 17,
+            "vacation_temperature": 16,
+            "school_holidays_enabled": True,
+            "school_holidays_state": "SL",
+        }
+        payload = build_options_payload(user_input, current, {})
+        self.assertEqual(payload["_school_holidays_cache"], cache)
+        self.assertEqual(
+            payload["_school_holidays_fetched_at"],
+            current["_school_holidays_fetched_at"],
+        )
+        self.assertEqual(payload["_school_holidays_cache_state"], "SL")
+
     def test_round_trips_normalized_holidays_with_selected_state(self):
         holidays = [{"start": "2026-12-21", "ende": "2027-01-02"}]
         cached = school_holiday_cache_payload(holidays, "SL")
