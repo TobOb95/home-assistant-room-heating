@@ -170,6 +170,17 @@ def temperature_deviation_diagnostic(deviation, elapsed_minutes):
 
 
 
+def parse_manual_temperature(value):
+    """Parse a finite user-requested temperature."""
+    try:
+        temperature = float(value)
+    except (TypeError, ValueError) as err:
+        raise ValueError("Manual target temperature must be numeric") from err
+    if not math.isfinite(temperature):
+        raise ValueError("Manual target temperature must be finite")
+    return temperature
+
+
 def clamp_target_temperature(target, minimum=None, maximum=None):
     """Clamp a requested target to any valid finite climate temperature limits."""
     requested = float(target)
