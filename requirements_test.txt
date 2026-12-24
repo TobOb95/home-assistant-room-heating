@@ -1,4 +1,2 @@
-# Home Assistant 2024.11-era test environment (Python 3.12)
-pytest==8.3.3
-pytest-asyncio==0.24.0
-pytest-homeassistant-custom-component==0.13.183
+# Match the user's Home Assistant Core 2026.12.3 runtime.
+pytest-homeassistant==2026.12.3
