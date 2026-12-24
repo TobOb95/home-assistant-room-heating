@@ -97,7 +97,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
     def _persist_school_holiday_cache(self):
         """Persist the current validated holiday cache and its fetch timestamp."""
         payload = {
-            "_school_holidays_cache": self._school_holidays,
+            "_school_holidays_cache": [
+                {"bundesland": self._school_holidays_state_code, **holiday}
+                for holiday in self._school_holidays
+            ],
             "_school_holidays_fetched_at": (
                 self._school_holidays_last_fetch.isoformat()
                 if self._school_holidays_last_fetch else None
