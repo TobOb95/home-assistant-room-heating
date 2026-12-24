@@ -236,6 +236,8 @@ def restore_deviation_state(options):
         target = float(options.get("_deviation_target"))
     except (TypeError, ValueError):
         return None, None, None
+    if started.tzinfo is None or started.utcoffset() is None:
+        return None, None, None
     if direction not in ("warm", "cold") or not math.isfinite(target):
         return None, None, None
     return started, direction, target
