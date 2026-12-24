@@ -199,16 +199,21 @@ def clamp_target_temperature(target, minimum=None, maximum=None):
 
 
 def target_needs_update(last_target, current_target, target, tolerance=0.1):
-    """Return whether the climate entity needs a new target command."""
-    if last_target is None:
-        return True
+    """Avoid re-sending a matching climate target after coordinator startup."""
     try:
-        last_value = float(last_target)
         target_value = float(target)
         current_value = float(current_target)
     except (TypeError, ValueError):
         return True
-    if not all(math.isfinite(value) for value in (last_value, target_value, current_value)):
+    if not all(math.isfinite(value) for value in (target_value, current_value)):
+        return True
+    if last_target is None:
+        return abs(current_value - target_value) >= tolerance
+    try:
+        last_value = float(last_target)
+    except (TypeError, ValueError):
+        return True
+    if not math.isfinite(last_value):
         return True
     return (
         abs(last_value - target_value) >= tolerance
