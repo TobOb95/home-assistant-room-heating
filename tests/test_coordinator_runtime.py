@@ -570,3 +570,53 @@ async def test_virtual_climate_set_temperature_uses_room_scheduler(hass):
     assert coordinator.data["target"] == 18.5
     assert coordinator.data["manual_override"] is True
     assert applied == [18.5]
+
+
+
+@pytest.mark.asyncio
+async def test_notification_channels_are_independent_and_only_run_on_warning_edges(
+    hass, monkeypatch
+):
+    """A failed channel must not block others or repeat until warning recovery."""
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    entry = make_entry({
+        "notify_ha_action": [{"action": "test.notify_ha"}],
+        "notify_mobile_action": [{"action": "test.notify_mobile"}],
+        "notify_alexa_action": [{"action": "test.notify_alexa"}],
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    calls = []
+
+    class FakeScript:
+        def __init__(self, _hass, sequence, name, _domain, variables=None):
+            self.sequence = sequence
+            self.name = name
+            self.variables = variables
+
+        async def async_run(self):
+            action = self.sequence[0]["action"]
+            calls.append((action, self.variables))
+            if action == "test.notify_mobile":
+                raise RuntimeError("mobile channel unavailable")
+
+    monkeypatch.setattr(coordinator_module, "Script", FakeScript)
+
+    await coordinator._async_notify_diagnostic(
+        True, "Raum deutlich zu warm", current_temperature=20, target=18
+    )
+    assert [call[0] for call in calls] == [
+        "test.notify_ha", "test.notify_mobile", "test.notify_alexa"
+    ]
+    assert all(call[1]["room_name"] == "Test room" for call in calls)
+    assert all(call[1]["current_temperature"] == 20 for call in calls)
+    assert all(call[1]["target_temperature"] == 18 for call in calls)
+
+    # A persistent warning does not send duplicate notifications.
+    await coordinator._async_notify_diagnostic(True, "Weiterhin zu warm")
+    assert len(calls) == 3
+
+    # Recovery rearms the next warning edge.
+    await coordinator._async_notify_diagnostic(False, "Keine Auffälligkeit")
+    await coordinator._async_notify_diagnostic(True, "Erneut zu warm")
+    assert len(calls) == 6
