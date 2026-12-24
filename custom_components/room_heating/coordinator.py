@@ -283,6 +283,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         state = self.hass.states.get(climate_entity)
 
         if state is None or state.state in ("unknown", "unavailable"):
+            # An unavailable thermostat interrupts the deviation observation period.
+            self._set_deviation_state(None, None, None)
             diagnostic, diagnostic_warning = thermostat_availability_diagnostic(
                 state.state if state is not None else None
             )
