@@ -949,7 +949,7 @@ class OptionsUpdatePreservationTests(unittest.TestCase):
             "school_holidays_state": "SL",
         }
 
-        payload = build_options_payload(user_input, current, DEFAULT_SCHEDULE)
+        payload = build_options_payload(user_input, current, validate_schedule({}))
 
         self.assertTrue(payload["vacation"])
         self.assertFalse(payload["school_holidays_enabled"])
