@@ -295,7 +295,7 @@ def battery_sensor_warning(entity_id, state):
         level = float(state)
     except (TypeError, ValueError):
         return f"Ungültiger Batteriewert: {entity_id}"
-    if not 0 <= level <= 100:
+    if not math.isfinite(level) or not 0 <= level <= 100:
         return f"Ungültiger Batteriewert: {entity_id}"
     return None
 
