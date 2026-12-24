@@ -89,6 +89,15 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self._school_holidays_last_fetch = (
                 datetime.fromisoformat(fetched_at) if fetched_at else None
             )
+            if (
+                self._school_holidays_last_fetch is not None
+                and (
+                    self._school_holidays_last_fetch.tzinfo is None
+                    or self._school_holidays_last_fetch.utcoffset() is None
+                )
+            ):
+                # Keep valid dates, but force a fresh fetch for an unsafe timestamp.
+                self._school_holidays_last_fetch = None
         except (TypeError, ValueError):
             self._school_holidays = []
             self._school_holidays_last_fetch = None
