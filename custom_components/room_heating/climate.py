@@ -6,6 +6,7 @@ import math
 from homeassistant.components.climate import ClimateEntity, ClimateEntityFeature, HVACMode
 from homeassistant.const import ATTR_TEMPERATURE
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_CLIMATE, CONF_ROOM, DOMAIN
 
@@ -16,7 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([RoomHeatingClimate(coordinator)])
 
 
-class RoomHeatingClimate(ClimateEntity):
+class RoomHeatingClimate(CoordinatorEntity, ClimateEntity):
     """Expose the scheduled room target as a controllable climate entity."""
 
     _attr_has_entity_name = True
@@ -30,7 +31,7 @@ class RoomHeatingClimate(ClimateEntity):
 
     def __init__(self, coordinator):
         """Initialize the virtual thermostat."""
-        self.coordinator = coordinator
+        super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.entry.entry_id}_climate"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.entry.entry_id)},
@@ -98,7 +99,11 @@ class RoomHeatingClimate(ClimateEntity):
         """Return the current scheduled or temporary target."""
         data = self.coordinator.data or {}
         target = data.get("target")
-        return float(target) if target is not None else None
+        try:
+            temperature = float(target)
+        except (TypeError, ValueError):
+            return None
+        return temperature if math.isfinite(temperature) else None
 
     @property
     def min_temp(self):
@@ -116,9 +121,10 @@ class RoomHeatingClimate(ClimateEntity):
         )
         value = state.attributes.get(attribute) if state is not None else None
         try:
-            return float(value) if value is not None else fallback
+            limit = float(value) if value is not None else fallback
         except (TypeError, ValueError):
             return fallback
+        return limit if math.isfinite(limit) else fallback
 
     async def async_set_temperature(self, **kwargs):
         """Apply a temporary target through the Room Heating scheduler."""
