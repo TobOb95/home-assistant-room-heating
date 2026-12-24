@@ -354,6 +354,37 @@ def validate_school_holidays(payload, state_code):
 
 
 
+def restore_school_holiday_cache(options, selected_state):
+    """Restore only validated holiday data belonging to the currently selected state.
+
+    A malformed or timezone-naive fetch timestamp invalidates freshness, not the
+    holiday dates themselves: valid dates remain usable while a refresh is forced.
+    """
+    state_code = options.get("_school_holidays_cache_state")
+    if not selected_state or state_code != selected_state:
+        return [], None, None
+
+    try:
+        holidays = validate_school_holidays(
+            options.get("_school_holidays_cache", []), selected_state
+        )
+    except (TypeError, ValueError):
+        return [], None, None
+
+    fetched_at = options.get("_school_holidays_fetched_at")
+    try:
+        last_fetch = datetime.fromisoformat(fetched_at) if fetched_at else None
+    except (TypeError, ValueError):
+        last_fetch = None
+
+    if last_fetch is not None and (
+        last_fetch.tzinfo is None or last_fetch.utcoffset() is None
+    ):
+        last_fetch = None
+
+    return holidays, last_fetch, state_code
+
+
 def school_holiday_cache_payload(holidays, state_code):
     """Add the selected state marker required to validate persisted holiday data."""
     if not state_code:
