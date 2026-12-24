@@ -322,6 +322,18 @@ def validate_school_holidays(payload, state_code):
     return valid
 
 
+
+def school_holiday_cache_payload(holidays, state_code):
+    """Add the selected state marker required to validate persisted holiday data."""
+    if not state_code:
+        return []
+    return [
+        {"bundesland": state_code.upper(), **holiday}
+        for holiday in holidays
+        if isinstance(holiday, dict)
+    ]
+
+
 def school_holiday_active(holidays, current_date):
     """Return whether current_date falls within any valid inclusive holiday period."""
     for holiday in holidays:
