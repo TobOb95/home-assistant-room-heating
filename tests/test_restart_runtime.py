@@ -62,6 +62,14 @@ async def test_new_coordinator_restores_school_holiday_cache_without_refetch(has
     monkeypatch.setattr(coordinator_module, "async_get_clientsession", unexpected_session)
     coordinator = RoomHeatingCoordinator(hass, entry)
 
+    # This unit test uses a lightweight entry rather than a registered HA
+    # ConfigEntry, so persist option updates on the in-memory test object.
+    def persist_options(options):
+        entry.options = options
+        coordinator.options_snapshot = dict(options)
+
+    coordinator.update_options = persist_options
+
     await coordinator._async_refresh_school_holidays(
         datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
     )
