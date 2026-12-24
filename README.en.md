@@ -100,6 +100,10 @@ The API currently provides published dates for 2025 through 2030. Dates that hav
 
 **Data source:** [School holiday data from schulferiendaten.de](https://schulferiendaten.de/). The API permits private and commercial use when the source is visibly credited. Dates are provided without guarantee; official publications by the relevant education ministries take precedence.
 
+## Notifications
+
+During setup and in each room's settings, you can configure optional action sequences for Home Assistant notifications, mobile push messages, and Alexa announcements. Use the action editor to select the services or devices available in your installation. Unconfigured channels remain disabled. Templates receive the notification variables provided by the integration. Alexa announcements require a suitable Alexa Media Player service or action. Check each action sequence in Home Assistant after configuring it.
+
 ## Schedules and temperatures
 
 - During an enabled heating period, Room Heating uses that period's target temperature.
