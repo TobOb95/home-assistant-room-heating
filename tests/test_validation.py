@@ -109,6 +109,12 @@ class DeviationStatePersistenceTests(unittest.TestCase):
             {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None},
         )
 
+    def test_payload_rejects_naive_timestamp(self):
+        self.assertEqual(
+            deviation_state_payload(datetime(2026, 12, 24, 8, 15), "warm", 18),
+            {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None},
+        )
+
 
 
 class ClampTargetTemperatureTests(unittest.TestCase):
