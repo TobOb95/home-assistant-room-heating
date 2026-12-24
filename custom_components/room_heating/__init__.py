@@ -20,7 +20,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import RoomHeatingCoordinator
-from .validation import validate_schedule
+from .validation import clamp_target_temperature, validate_schedule
 
 PLATFORMS = ["sensor", "switch", "binary_sensor"]
 
@@ -105,12 +105,17 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         if climate_state is None or climate_state.state in ("unknown", "unavailable"):
             raise vol.Invalid("The selected thermostat is unavailable")
 
-        temperature = float(call.data["temperature"])
-        minimum = float(climate_state.attributes.get("min_temp", 5))
-        maximum = float(climate_state.attributes.get("max_temp", 30))
-        if not minimum <= temperature <= maximum:
+        try:
+            temperature, limited = clamp_target_temperature(
+                call.data["temperature"],
+                climate_state.attributes.get("min_temp"),
+                climate_state.attributes.get("max_temp"),
+            )
+        except (TypeError, ValueError) as err:
+            raise vol.Invalid("Temperature must be a finite number") from err
+        if limited:
             raise vol.Invalid(
-                f"Temperature must be between {minimum:g} and {maximum:g}"
+                "Temperature is outside the selected thermostat's supported range"
             )
 
         await coordinator.async_set_manual_temperature(temperature)
