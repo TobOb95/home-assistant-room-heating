@@ -1,6 +1,6 @@
 """Tests for room heating schedule validation."""
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import unittest
@@ -582,22 +582,32 @@ class ValidateSchoolHolidayPayloadTests(unittest.TestCase):
 
 class SchoolHolidayRefreshTimingTests(unittest.TestCase):
     def test_refreshes_immediately_without_cached_fetch(self):
-        now = datetime(2026, 12, 23, 12, 0)
+        now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
         self.assertTrue(school_holiday_refresh_due(None, now))
 
     def test_successful_fetch_is_cached_for_24_hours(self):
-        fetched = datetime(2026, 12, 22, 12, 0)
+        fetched = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
         self.assertFalse(school_holiday_refresh_due(fetched, fetched + timedelta(hours=23, minutes=59)))
         self.assertTrue(school_holiday_refresh_due(fetched, fetched + timedelta(hours=24)))
 
     def test_failed_fetch_retries_after_six_hours(self):
-        fetched = datetime(2026, 12, 23, 6, 0)
+        fetched = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)
         self.assertFalse(school_holiday_refresh_due(fetched, fetched + timedelta(hours=5, minutes=59), last_error=True))
         self.assertTrue(school_holiday_refresh_due(fetched, fetched + timedelta(hours=6), last_error=True))
 
     def test_error_free_refresh_uses_normal_interval(self):
-        fetched = datetime(2026, 12, 22, 6, 0)
+        fetched = datetime(2026, 12, 22, 6, 0, tzinfo=timezone.utc)
         self.assertFalse(school_holiday_refresh_due(fetched, fetched + timedelta(hours=6), last_error=False))
+
+    def test_naive_cached_timestamp_forces_refresh(self):
+        fetched = datetime(2026, 12, 22, 6, 0)
+        now = datetime(2026, 12, 23, 6, 0, tzinfo=timezone.utc)
+        self.assertTrue(school_holiday_refresh_due(fetched, now))
+
+    def test_naive_current_timestamp_forces_refresh(self):
+        fetched = datetime(2026, 12, 22, 6, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 23, 6, 0)
+        self.assertTrue(school_holiday_refresh_due(fetched, now))
 
 
 class VacationModeTransitionTests(unittest.TestCase):
