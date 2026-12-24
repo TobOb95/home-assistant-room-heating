@@ -33,8 +33,27 @@ clamp_target_temperature = _VALIDATION.clamp_target_temperature
 restore_deviation_state = _VALIDATION.restore_deviation_state
 deviation_state_payload = _VALIDATION.deviation_state_payload
 validate_school_holidays = _VALIDATION.validate_school_holidays
+school_holiday_cache_payload = _VALIDATION.school_holiday_cache_payload
 
 
+
+
+
+
+class SchoolHolidayCachePersistenceTests(unittest.TestCase):
+    def test_round_trips_normalized_holidays_with_selected_state(self):
+        holidays = [{"start": "2026-12-21", "ende": "2027-01-02"}]
+        cached = school_holiday_cache_payload(holidays, "SL")
+        self.assertEqual(
+            validate_school_holidays(cached, "SL"),
+            holidays,
+        )
+
+    def test_empty_state_does_not_create_cache_records(self):
+        self.assertEqual(
+            school_holiday_cache_payload([{"start": "2026-12-21", "ende": "2027-01-02"}], None),
+            [],
+        )
 
 
 
