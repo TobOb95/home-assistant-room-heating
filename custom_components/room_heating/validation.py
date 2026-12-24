@@ -259,7 +259,13 @@ def restore_deviation_state(options):
 
 def deviation_state_payload(started, direction, target):
     """Return serializable option values for the active deviation timer."""
-    if started is None or direction not in ("warm", "cold") or target is None:
+    if (
+        started is None
+        or started.tzinfo is None
+        or started.utcoffset() is None
+        or direction not in ("warm", "cold")
+        or target is None
+    ):
         return {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None}
     target_value = float(target)
     if not math.isfinite(target_value):
