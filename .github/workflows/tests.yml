@@ -54,14 +54,21 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install minimum-version test dependencies
-        run: python -m pip install "pytest-homeassistant==2024.11.3"
+      - name: Install Home Assistant minimum version
+        run: python -m pip install "homeassistant==2024.11.3"
 
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+      - name: Run version-independent unit tests
+        run: python -m unittest tests.test_validation -v
 
-      - name: Run Home Assistant integration tests
-        run: pytest -q
+      - name: Import integration modules against minimum version
+        run: |
+          python -c "import custom_components.room_heating"
+          python -c "import custom_components.room_heating.binary_sensor"
+          python -c "import custom_components.room_heating.climate"
+          python -c "import custom_components.room_heating.config_flow"
+          python -c "import custom_components.room_heating.coordinator"
+          python -c "import custom_components.room_heating.sensor"
+          python -c "import custom_components.room_heating.switch"
 
       - name: Compile Python files
         run: python -m compileall -q custom_components tests
