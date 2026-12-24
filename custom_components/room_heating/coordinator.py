@@ -231,8 +231,6 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
             # Keep independent TRV and battery diagnostics visible even when
             # the room thermostat itself is unavailable.
-            diagnostic = "; ".join(diagnostic_messages) or "Keine Auffälligkeit"
-
             trv_sensor_status = []
             for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
                 selector_state = self.hass.states.get(selector_entity)
@@ -378,6 +376,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 self._deviation_since = None
                 self._deviation_direction = None
                 self._deviation_target = None
+
+            diagnostic = "; ".join(diagnostic_messages) or "Keine Auffälligkeit"
 
             trv_sensor_status = []
             for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
