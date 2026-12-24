@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/TobOb95/home-assistant-room-heating/main/assets/room-heating-logo.svg" alt="Room Heating Logo" width="180">
 </p>
 
-Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und einer Dashboard-Karte. Du kannst vorhandene Thermostate aus Home Assistant verwenden, zum Beispiel Climate-Entitäten von Better Thermostat. Room Heating erstellt keine zusätzlichen Thermostate.
+Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und einer Dashboard-Karte. Du kannst vorhandene Thermostate aus Home Assistant verwenden, zum Beispiel Climate-Entitäten von Better Thermostat. Room Heating steuert das ausgewählte vorhandene Thermostat und stellt zusätzlich eine virtuelle Klima-Entität pro Raum bereit. Diese repräsentiert den Room-Heating-Sollwert und ermöglicht externe Sollwertänderungen, beispielsweise über eine kompatible Sprachsteuerung.
 
 **Aktuelle Version: 1.0.5** · [Alle Releases ansehen](https://github.com/TobOb95/home-assistant-room-heating/releases)
 
@@ -18,6 +18,7 @@ Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und e
 - Fensterstatus und Heizsperren aus Better Thermostat anzeigen
 - Diagnose der Raumtemperatur und auffälliger Soll-Ist-Abweichungen
 - Optionaler Batteriestand-Sensor für Zigbee2MQTT-TRVs mit Warnung ab 20 %
+- Virtuelle Klima-Entität pro Raum zur externen Sollwertsteuerung
 - Mehrere Räume und Thermostate in einem Dashboard
 
 Für jeden Raum richtest du einen eigenen Room-Heating-Eintrag ein und fügst eine eigene Karte hinzu. Der Raum verwendet die von dir ausgewählte Climate-Entität.
@@ -74,6 +75,12 @@ Ab Home Assistant 2026.6 kann der Karteneditor außerdem einen passenden Raum vo
 In den Room-Heating-Einstellungen kannst du jede Climate-Entität in Home Assistant auswählen. Room Heating übergibt den Zeitplan-Sollwert an diese Entität. Better-Thermostat-spezifische Angaben wie `heating_blocked_by` werden zusätzlich ausgewertet, wenn die ausgewählte Entität sie bereitstellt. Die Diagnose verwendet die von Better Thermostat gemeldete Raumtemperatur und berücksichtigt dessen `heating_blocked_by`-Attribut, beispielsweise bei geöffnetem Fenster oder einer Tür. Eine Soll-Ist-Abweichung von mindestens 1,5 °C wird zunächst beobachtet und nach 15 Minuten als auffällig gemeldet. Der Beobachtungszeitraum wird in den Optionen des Raumeintrags gespeichert und nach einem Home-Assistant-Neustart fortgesetzt. Dabei werden beide Richtungen unterschieden: ein Raum, der deutlich wärmer als gewünscht ist, und ein Raum, der die Solltemperatur nicht erreicht. Der Beobachtungszeitraum beginnt bei einem Richtungswechsel oder einer Änderung des Sollwerts erneut. Die Diagnose erscheint als Sensor und als Warn-Binärsensor; zusätzlich werden Raum-Isttemperatur und Temperaturabweichung bereitgestellt.
 
 Optional kannst du in den Einstellungen einen als Batterie-Sensor klassifizierten Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
+
+## Virtuelles Raumthermostat und Alexa
+
+Room Heating stellt zusätzlich zur ausgewählten Geräte-Climate-Entität eine eigene Klima-Entität pro Raum bereit. Temperaturänderungen an dieser virtuellen Entität werden als temporärer Sollwert an Room Heating übergeben und gelten bis zum nächsten Wechsel der aktiven Zeitplanphase. Das physische Thermostat bleibt die ausgewählte Climate-Entität; die virtuelle Entität ersetzt es nicht.
+
+Für die Sprachsteuerung kann die virtuelle Klima-Entität über die Home-Assistant-Alexa-Smart-Home-Integration freigegeben werden. In Alexa muss anschließend die Gerätesuche ausgeführt werden. Unterstützt werden Sollwertänderungen über die Thermostat-Funktion, sofern die Entität freigegeben und von Alexa erkannt wurde. Die tatsächliche Alexa-Erkennung und Sprachsteuerung muss in der jeweiligen Installation geprüft werden.
 
 ## Automatische Schulferien
 
