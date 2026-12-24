@@ -124,3 +124,109 @@ async def test_sustained_temperature_deviation_is_reported_after_15_minutes(
     assert coordinator.data["temperature_deviation"] == (
         2.0 if expected_direction == "warm" else -2.0
     )
+
+
+
+@pytest.mark.asyncio
+async def test_deviation_timer_restarts_when_direction_changes(hass):
+    """A warm-to-cold transition starts a fresh observation window."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 19,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+
+    def persist_options(options):
+        entry.options = options
+        coordinator.options_snapshot = dict(options)
+
+    coordinator.update_options = persist_options
+    start = datetime(2026, 12, 24, 12, 0)
+
+    await coordinator.async_update(now=start)
+    assert coordinator._deviation_direction == "warm"
+
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 15,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    await coordinator.async_update(now=start.replace(minute=10))
+    assert coordinator._deviation_direction == "cold"
+    assert coordinator._deviation_since == start.replace(minute=10)
+    assert coordinator.data["diagnostic_warning"] is False
+
+    await coordinator.async_update(now=start.replace(minute=25))
+    assert coordinator.data["diagnostic_warning"] is True
+    assert "Solltemperatur wird nicht erreicht" in coordinator.data["diagnostic"]
+
+
+@pytest.mark.asyncio
+async def test_recovery_clears_deviation_timer_before_next_warning(hass):
+    """A recovered room starts a new 15-minute window if it deviates again."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 19,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+
+    def persist_options(options):
+        entry.options = options
+        coordinator.options_snapshot = dict(options)
+
+    coordinator.update_options = persist_options
+    start = datetime(2026, 12, 24, 12, 0)
+
+    await coordinator.async_update(now=start)
+    assert coordinator._deviation_since == start
+
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 18,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    await coordinator.async_update(now=start.replace(minute=10))
+    assert coordinator._deviation_since is None
+    assert coordinator.data["diagnostic_warning"] is False
+
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {
+            "temperature": 17,
+            "current_temperature": 19,
+            "min_temp": 5,
+            "max_temp": 30,
+        },
+    )
+    await coordinator.async_update(now=start.replace(minute=20))
+    assert coordinator._deviation_since == start.replace(minute=20)
+    assert coordinator.data["diagnostic_warning"] is False
+
+    await coordinator.async_update(now=start.replace(minute=35))
+    assert coordinator.data["diagnostic_warning"] is True
+    assert "Raum deutlich zu warm" in coordinator.data["diagnostic"]
