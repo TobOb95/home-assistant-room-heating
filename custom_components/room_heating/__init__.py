@@ -233,6 +233,10 @@ async def async_unload_entry(
         PLATFORMS,
     )
 
-    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    # Keep the coordinator registered if a platform could not be unloaded.
+    # Removing it on a failed unload would leave the still-loaded entities
+    # without their backing coordinator for subsequent service calls.
+    if unload_ok:
+        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
 
     return unload_ok
