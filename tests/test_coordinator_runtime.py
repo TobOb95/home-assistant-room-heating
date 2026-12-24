@@ -262,7 +262,7 @@ async def test_deviation_timer_restarts_when_target_changes(hass):
     hass.states.async_set(
         "climate.test_room",
         "heat",
-        {"temperature": 17, "current_temperature": 19, "min_temp": 5, "max_temp": 30},
+        {"temperature": 17, "current_temperature": 20, "min_temp": 5, "max_temp": 30},
     )
     await coordinator.async_update(now=start.replace(minute=10))
     assert coordinator._deviation_target == 18.0
