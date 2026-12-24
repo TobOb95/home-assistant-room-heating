@@ -720,6 +720,46 @@ class VacationModeTransitionTests(unittest.TestCase):
         )
 
 
+class ManualOverrideScheduleContextTests(unittest.TestCase):
+    def setUp(self):
+        self.schedule = validate_schedule({"2": [
+            {"start": "06:00", "end": "08:00", "temperature": 20},
+            {"start": "17:00", "end": "22:00", "temperature": 21},
+        ]})
+
+    def test_override_context_stays_stable_inside_same_comfort_slot(self):
+        first = datetime(2026, 12, 23, 18, 0)
+        later = datetime(2026, 12, 23, 20, 30)
+        self.assertEqual(
+            schedule_context(self.schedule, first, 17),
+            schedule_context(self.schedule, later, 17),
+        )
+
+    def test_override_context_changes_at_comfort_slot_end(self):
+        during = datetime(2026, 12, 23, 21, 59)
+        after = datetime(2026, 12, 23, 22, 0)
+        self.assertNotEqual(
+            schedule_context(self.schedule, during, 17),
+            schedule_context(self.schedule, after, 17),
+        )
+
+    def test_separate_eco_intervals_have_distinct_contexts(self):
+        before_first = datetime(2026, 12, 23, 5, 59)
+        between_slots = datetime(2026, 12, 23, 8, 0)
+        self.assertNotEqual(
+            schedule_context(self.schedule, before_first, 17),
+            schedule_context(self.schedule, between_slots, 17),
+        )
+
+    def test_override_context_changes_on_new_weekday(self):
+        wednesday = datetime(2026, 12, 23, 22, 0)
+        thursday = datetime(2026, 12, 24, 0, 0)
+        self.assertNotEqual(
+            schedule_context(self.schedule, wednesday, 17),
+            schedule_context(self.schedule, thursday, 17),
+        )
+
+
 class DeviationObservationResetTests(unittest.TestCase):
     def test_initial_observation_starts_timer(self):
         self.assertTrue(deviation_observation_needs_reset(None, None, None, "warm", 20))
