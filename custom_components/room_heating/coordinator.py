@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import math
 import logging
 
 from homeassistant.util import dt as dt_util
@@ -211,7 +212,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
     async def async_set_manual_temperature(self, temperature):
         """Apply a temporary target until the active schedule slot changes."""
-        self.manual_target = float(temperature)
+        requested_temperature = float(temperature)
+        if not math.isfinite(requested_temperature):
+            raise ValueError("Manual target temperature must be finite")
+        self.manual_target = requested_temperature
         self.manual_context = self._target_context()
         await self.async_update()
 
