@@ -44,6 +44,7 @@ from .validation import (
     clamp_target_temperature,
     restore_deviation_state,
     deviation_state_payload,
+    deviation_observation_needs_reset,
     parse_room_temperature,
 )
 
@@ -403,11 +404,12 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic_warning = True
             elif abs(deviation) >= 1.5:
                 direction = "warm" if deviation > 0 else "cold"
-                if (
-                    self._deviation_since is None
-                    or self._deviation_direction != direction
-                    or self._deviation_target is None
-                    or abs(self._deviation_target - float(target)) >= 0.5
+                if deviation_observation_needs_reset(
+                    self._deviation_since,
+                    self._deviation_direction,
+                    self._deviation_target,
+                    direction,
+                    float(target),
                 ):
                     self._set_deviation_state(now, direction, float(target))
 
