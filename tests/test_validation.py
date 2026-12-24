@@ -896,3 +896,99 @@ class DaylightSavingTimeScheduleTests(unittest.TestCase):
         self.assertEqual(target_for_schedule(schedule, before_jump, 17), (17.0, "eco"))
         # The 02:00–03:00 local interval does not occur on the spring DST date.
         self.assertEqual(target_for_schedule(schedule, after_jump, 17), (17.0, "eco"))
+
+
+
+class OptionsUpdatePreservationTests(unittest.TestCase):
+    def test_editing_one_room_preserves_its_independent_settings_and_cache(self):
+        current = {
+            "vacation": True,
+            "_deviation_since": "2026-12-24T08:15:00+01:00",
+            "_deviation_direction": "warm",
+            "_deviation_target": 18.0,
+            "_school_holidays_cache": [{"start": "2026-12-20", "ende": "2026-12-28"}],
+            "_school_holidays_fetched_at": "2026-12-19T12:00:00+01:00",
+            "_school_holidays_cache_state": "SL",
+        }
+        user_input = {
+            "climate_entity": "climate.living_room",
+            "comfort_temperature": 22,
+            "eco_temperature": 17,
+            "vacation_temperature": 15,
+            "school_holidays_enabled": True,
+            "school_holidays_state": "SL",
+        }
+        schedule = validate_schedule({"0": [
+            {"start": "06:00", "end": "08:00", "temperature": 22},
+        ]})
+
+        payload = build_options_payload(user_input, current, schedule)
+
+        self.assertTrue(payload["vacation"])
+        self.assertEqual(payload["_deviation_since"], current["_deviation_since"])
+        self.assertEqual(payload["_deviation_direction"], "warm")
+        self.assertEqual(payload["_deviation_target"], 18.0)
+        self.assertEqual(payload["_school_holidays_cache"], current["_school_holidays_cache"])
+        self.assertEqual(payload["_school_holidays_fetched_at"], current["_school_holidays_fetched_at"])
+        self.assertEqual(payload["_school_holidays_cache_state"], "SL")
+        self.assertEqual(payload["schedule"]["0"][0]["temperature"], 22.0)
+
+    def test_disabling_school_holidays_clears_state_but_preserves_manual_vacation(self):
+        current = {
+            "vacation": True,
+            "_school_holidays_cache": [{"start": "2026-12-20", "ende": "2026-12-28"}],
+            "_school_holidays_fetched_at": "2026-12-19T12:00:00+01:00",
+            "_school_holidays_cache_state": "SL",
+        }
+        user_input = {
+            "climate_entity": "climate.bedroom",
+            "comfort_temperature": 21,
+            "eco_temperature": 17,
+            "vacation_temperature": 16,
+            "school_holidays_enabled": False,
+            "school_holidays_state": "SL",
+        }
+
+        payload = build_options_payload(user_input, current, DEFAULT_SCHEDULE)
+
+        self.assertTrue(payload["vacation"])
+        self.assertFalse(payload["school_holidays_enabled"])
+        self.assertIsNone(payload["school_holidays_state"])
+        # The coordinator clears stale cache data on its next refresh when disabled.
+        self.assertEqual(payload["_school_holidays_cache"], current["_school_holidays_cache"])
+
+    def test_room_option_payloads_do_not_share_mutable_schedule_or_cache(self):
+        first_room = build_options_payload(
+            {
+                "climate_entity": "climate.kitchen",
+                "comfort_temperature": 21,
+                "eco_temperature": 17,
+                "vacation_temperature": 16,
+                "school_holidays_enabled": True,
+                "school_holidays_state": "SL",
+            },
+            {},
+            validate_schedule({"0": [{"start": "06:00", "end": "08:00", "temperature": 21}]}),
+        )
+        second_room = build_options_payload(
+            {
+                "climate_entity": "climate.office",
+                "comfort_temperature": 23,
+                "eco_temperature": 18,
+                "vacation_temperature": 15,
+                "school_holidays_enabled": True,
+                "school_holidays_state": "BY",
+            },
+            {},
+            validate_schedule({"0": [{"start": "08:00", "end": "09:00", "temperature": 23}]}),
+        )
+
+        first_room["schedule"]["0"][0]["temperature"] = 19
+        first_room["_school_holidays_cache"].append(
+            {"start": "2027-01-01", "ende": "2027-01-02"}
+        )
+
+        self.assertEqual(second_room["schedule"]["0"][0]["temperature"], 23.0)
+        self.assertEqual(second_room["_school_holidays_cache"], [])
+        self.assertEqual(first_room["school_holidays_state"], "SL")
+        self.assertEqual(second_room["school_holidays_state"], "BY")
