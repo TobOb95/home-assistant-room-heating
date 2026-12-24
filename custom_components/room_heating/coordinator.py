@@ -48,6 +48,7 @@ from .validation import (
     deviation_state_payload,
     deviation_observation_needs_reset,
     parse_room_temperature,
+    parse_manual_temperature,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -212,9 +213,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
     async def async_set_manual_temperature(self, temperature):
         """Apply a temporary target until the active schedule slot changes."""
-        requested_temperature = float(temperature)
-        if not math.isfinite(requested_temperature):
-            raise ValueError("Manual target temperature must be finite")
+        requested_temperature = parse_manual_temperature(temperature)
         self.manual_target = requested_temperature
         self.manual_context = self._target_context()
         await self.async_update()
