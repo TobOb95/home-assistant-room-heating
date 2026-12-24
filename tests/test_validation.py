@@ -65,8 +65,15 @@ class ClampTargetTemperatureTests(unittest.TestCase):
 
 
 class TargetNeedsUpdateTests(unittest.TestCase):
-    def test_sends_initial_target(self):
-        self.assertTrue(target_needs_update(None, 20, 20))
+    def test_sends_initial_target_when_climate_has_no_valid_target(self):
+        self.assertTrue(target_needs_update(None, None, 20))
+
+    def test_skips_startup_command_when_climate_already_matches_schedule(self):
+        self.assertFalse(target_needs_update(None, 20, 20))
+        self.assertFalse(target_needs_update(None, "20.05", 20))
+
+    def test_sends_startup_command_when_climate_target_differs(self):
+        self.assertTrue(target_needs_update(None, 18, 20))
 
     def test_skips_when_current_and_last_targets_match(self):
         self.assertFalse(target_needs_update(20, 20.05, 20))
