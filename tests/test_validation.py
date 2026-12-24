@@ -807,3 +807,51 @@ class DeviationObservationResetTests(unittest.TestCase):
         self.assertTrue(deviation_observation_needs_reset(
             datetime(2026, 12, 24, 10, 0), "warm", "nan", "warm", 20
         ))
+
+
+
+class ScheduleDayBoundaryTests(unittest.TestCase):
+    def test_midnight_switches_to_the_next_weekday_schedule(self):
+        schedule = validate_schedule({
+            "6": [{"start": "22:00", "end": "23:59", "temperature": 20}],
+            "0": [{"start": "00:00", "end": "06:00", "temperature": 21}],
+        })
+        sunday_late = datetime(2026, 10, 11, 23, 30)
+        monday_early = datetime(2026, 10, 12, 0, 0)
+
+        self.assertEqual(
+            target_for_schedule(schedule, sunday_late, 17),
+            (20.0, "comfort"),
+        )
+        self.assertEqual(
+            target_for_schedule(schedule, monday_early, 17),
+            (21.0, "comfort"),
+        )
+        self.assertNotEqual(
+            schedule_context(schedule, sunday_late, 17),
+            schedule_context(schedule, monday_early, 17),
+        )
+
+    def test_disabled_period_does_not_override_eco_temperature(self):
+        schedule = validate_schedule({
+            "0": [{"start": "06:00", "end": "08:00", "temperature": 21, "enabled": False}],
+        })
+        now = datetime(2026, 10, 12, 7, 0)
+
+        self.assertEqual(target_for_schedule(schedule, now, 17), (17.0, "eco"))
+        self.assertEqual(
+            schedule_context(schedule, now, 17),
+            schedule_context(schedule, now, 17),
+        )
+
+    def test_empty_day_uses_eco_and_new_day_has_a_distinct_context(self):
+        schedule = validate_schedule({"0": [], "1": []})
+        monday = datetime(2026, 10, 12, 23, 59)
+        tuesday = datetime(2026, 10, 13, 0, 0)
+
+        self.assertEqual(target_for_schedule(schedule, monday, 17), (17.0, "eco"))
+        self.assertEqual(target_for_schedule(schedule, tuesday, 17), (17.0, "eco"))
+        self.assertNotEqual(
+            schedule_context(schedule, monday, 17),
+            schedule_context(schedule, tuesday, 17),
+        )
