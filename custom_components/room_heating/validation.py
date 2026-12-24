@@ -228,6 +228,20 @@ def target_needs_update(last_target, current_target, target, tolerance=0.1):
 
 
 
+def deviation_observation_needs_reset(started, previous_direction, previous_target, direction, target, tolerance=0.1):
+    """Return whether a new sustained-deviation observation period is needed."""
+    if started is None or previous_direction != direction or previous_target is None:
+        return True
+    try:
+        previous_value = float(previous_target)
+        target_value = float(target)
+    except (TypeError, ValueError):
+        return True
+    if not math.isfinite(previous_value) or not math.isfinite(target_value):
+        return True
+    return abs(previous_value - target_value) >= tolerance
+
+
 def restore_deviation_state(options):
     """Restore a persisted deviation timer, rejecting incomplete or invalid data."""
     try:
