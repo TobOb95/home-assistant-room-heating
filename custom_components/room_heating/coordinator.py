@@ -36,6 +36,7 @@ from .validation import (
     run_notification_channels,
     battery_sensor_warning,
     school_holiday_active,
+    school_holiday_cache_payload,
     validate_school_holidays,
     school_holiday_refresh_due,
     vacation_mode_active,
@@ -97,10 +98,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
     def _persist_school_holiday_cache(self):
         """Persist the current validated holiday cache and its fetch timestamp."""
         payload = {
-            "_school_holidays_cache": [
-                {"bundesland": self._school_holidays_state_code, **holiday}
-                for holiday in self._school_holidays
-            ],
+            "_school_holidays_cache": school_holiday_cache_payload(
+                self._school_holidays, self._school_holidays_state_code
+            ),
             "_school_holidays_fetched_at": (
                 self._school_holidays_last_fetch.isoformat()
                 if self._school_holidays_last_fetch else None
