@@ -231,6 +231,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
             # Keep independent TRV and battery diagnostics visible even when
             # the room thermostat itself is unavailable.
+            diagnostic = "; ".join(diagnostic_messages) or "Keine Auffälligkeit"
+
             trv_sensor_status = []
             for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
                 selector_state = self.hass.states.get(selector_entity)
@@ -315,10 +317,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 if current_temperature_value is not None
                 else None
             )
-            diagnostic = "Keine Auffälligkeit"
+            diagnostic_messages = []
             diagnostic_warning = False
             if target_limited:
-                diagnostic = (
+                diagnostic_messages.append(
                     f"Gewünschte Solltemperatur {float(requested_target):.1f} °C "
                     f"liegt außerhalb des Thermostatbereichs; verwendet werden "
                     f"{target:.1f} °C"
@@ -329,20 +331,25 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 self._deviation_since = None
                 self._deviation_direction = None
                 self._deviation_target = None
-                diagnostic, diagnostic_warning = thermostat_availability_diagnostic(
+                thermostat_message, thermostat_warning = thermostat_availability_diagnostic(
                     state.state, heating_blocked_by
                 )
+                if thermostat_message:
+                    diagnostic_messages.append(thermostat_message)
+                diagnostic_warning = diagnostic_warning or thermostat_warning
             elif current_temperature_value is None:
                 self._deviation_since = None
                 self._deviation_direction = None
                 self._deviation_target = None
-                diagnostic = "Raumtemperatur des ausgewählten Thermostats nicht verfügbar oder ungültig"
+                diagnostic_messages.append(
+                    "Raumtemperatur des ausgewählten Thermostats nicht verfügbar oder ungültig"
+                )
                 diagnostic_warning = True
             elif not 5 <= current_temperature_value <= 40:
                 self._deviation_since = None
                 self._deviation_direction = None
                 self._deviation_target = None
-                diagnostic = "Unplausibler Raumtemperaturwert"
+                diagnostic_messages.append("Unplausibler Raumtemperaturwert")
                 diagnostic_warning = True
             elif abs(deviation) >= 1.5:
                 direction = "warm" if deviation > 0 else "cold"
@@ -357,14 +364,16 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     self._deviation_target = float(target)
 
                 elapsed_minutes = (now - self._deviation_since).total_seconds() / 60
-                diagnostic, diagnostic_warning = temperature_deviation_diagnostic(
+                deviation_message, deviation_warning = temperature_deviation_diagnostic(
                     deviation, elapsed_minutes
                 )
-                if diagnostic_warning:
-                    diagnostic = (
-                        f"{diagnostic}: Ist {current_temperature_value:.1f} °C, "
+                if deviation_warning:
+                    deviation_message = (
+                        f"{deviation_message}: Ist {current_temperature_value:.1f} °C, "
                         f"Soll {float(target):.1f} °C"
                     )
+                diagnostic_messages.append(deviation_message)
+                diagnostic_warning = diagnostic_warning or deviation_warning
             else:
                 self._deviation_since = None
                 self._deviation_direction = None
