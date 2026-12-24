@@ -855,3 +855,44 @@ class ScheduleDayBoundaryTests(unittest.TestCase):
             schedule_context(schedule, monday, 17),
             schedule_context(schedule, tuesday, 17),
         )
+
+
+
+class DaylightSavingTimeScheduleTests(unittest.TestCase):
+    def test_repeated_autumn_hour_keeps_the_same_schedule_slot(self):
+        from zoneinfo import ZoneInfo
+
+        berlin = ZoneInfo("Europe/Berlin")
+        schedule = validate_schedule({
+            "6": [{"start": "02:00", "end": "03:00", "temperature": 20}],
+        })
+        first_0230 = datetime(2026, 10, 25, 2, 30, tzinfo=berlin, fold=0)
+        second_0230 = datetime(2026, 10, 25, 2, 30, tzinfo=berlin, fold=1)
+
+        self.assertNotEqual(first_0230.utcoffset(), second_0230.utcoffset())
+        self.assertEqual(
+            target_for_schedule(schedule, first_0230, 17),
+            (20.0, "comfort"),
+        )
+        self.assertEqual(
+            target_for_schedule(schedule, second_0230, 17),
+            (20.0, "comfort"),
+        )
+        self.assertEqual(
+            schedule_context(schedule, first_0230, 17),
+            schedule_context(schedule, second_0230, 17),
+        )
+
+    def test_spring_forward_skips_nonexistent_local_schedule_time(self):
+        from zoneinfo import ZoneInfo
+
+        berlin = ZoneInfo("Europe/Berlin")
+        schedule = validate_schedule({
+            "6": [{"start": "02:00", "end": "03:00", "temperature": 20}],
+        })
+        before_jump = datetime(2026, 3, 29, 1, 59, tzinfo=berlin)
+        after_jump = datetime(2026, 3, 29, 3, 0, tzinfo=berlin)
+
+        self.assertEqual(target_for_schedule(schedule, before_jump, 17), (17.0, "eco"))
+        # The 02:00–03:00 local interval does not occur on the spring DST date.
+        self.assertEqual(target_for_schedule(schedule, after_jump, 17), (17.0, "eco"))
