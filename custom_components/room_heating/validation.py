@@ -285,6 +285,15 @@ def trv_temperature_source_warnings(sources):
     return warnings
 
 
+def parse_room_temperature(value):
+    """Return a finite room temperature or None for invalid sensor data."""
+    try:
+        temperature = float(value)
+    except (TypeError, ValueError):
+        return None
+    return temperature if math.isfinite(temperature) else None
+
+
 def battery_sensor_warning(entity_id, state):
     """Report a selected battery sensor that is unavailable or invalid."""
     if not entity_id:
