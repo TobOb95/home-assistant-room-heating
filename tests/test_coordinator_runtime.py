@@ -249,6 +249,11 @@ async def test_deviation_timer_restarts_when_target_changes(hass):
         coordinator.options_snapshot = dict(options)
 
     coordinator.update_options = persist_options
+
+    async def set_temperature(call):
+        return None
+
+    hass.services.async_register("climate", "set_temperature", set_temperature)
     start = datetime(2026, 12, 24, 12, 0)
     await coordinator.async_update(now=start)
     assert coordinator._deviation_since == start
