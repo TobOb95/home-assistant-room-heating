@@ -296,3 +296,132 @@ async def test_unavailable_thermostat_interrupts_deviation_observation(hass):
     assert coordinator._deviation_direction is None
     assert coordinator.data["diagnostic_warning"] is True
     assert coordinator.data["status"] == "unavailable"
+
+
+
+class FakeHolidayResponse:
+    def __init__(self, payload=None, error=None):
+        self.payload = payload
+        self.error = error
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, traceback):
+        return False
+
+    def raise_for_status(self):
+        if self.error:
+            raise self.error
+
+    async def json(self):
+        return self.payload
+
+
+class FakeHolidaySession:
+    def __init__(self, response):
+        self.response = response
+        self.urls = []
+
+    def get(self, url, timeout):
+        self.urls.append((url, timeout))
+        return self.response
+
+
+@pytest.mark.asyncio
+async def test_school_holiday_api_outage_keeps_valid_cached_holidays(hass, monkeypatch):
+    """A temporary API outage must not discard a valid cached holiday period."""
+    from datetime import timedelta, timezone
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+    entry = make_entry({
+        "school_holidays_enabled": True,
+        "school_holidays_state": "SL",
+        "_school_holidays_cache_state": "SL",
+        "_school_holidays_cache": [
+            {"bundesland": "SL", "start": "2026-12-20", "ende": "2026-12-28"}
+        ],
+        "_school_holidays_fetched_at": (now - timedelta(days=2)).isoformat(),
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    session = FakeHolidaySession(FakeHolidayResponse(error=RuntimeError("API offline")))
+    monkeypatch.setattr(coordinator_module, "async_get_clientsession", lambda _hass: session)
+
+    await coordinator._async_refresh_school_holidays(now)
+
+    assert coordinator._school_holidays_active is True
+    assert coordinator._school_holidays_error == "API offline"
+    assert coordinator._school_holidays == [
+        {"start": "2026-12-20", "ende": "2026-12-28"}
+    ]
+    assert session.urls == [
+        ("https://schulferiendaten.de/api/v1/ferien/sl.json", 10)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_school_holiday_api_success_replaces_cache_and_marks_fetch_time(hass, monkeypatch):
+    """A successful refresh validates and replaces the selected state's cache."""
+    from datetime import timedelta, timezone
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
+    entry = make_entry({
+        "school_holidays_enabled": True,
+        "school_holidays_state": "SL",
+        "_school_holidays_cache_state": "SL",
+        "_school_holidays_cache": [
+            {"bundesland": "SL", "start": "2026-01-01", "ende": "2026-01-02"}
+        ],
+        "_school_holidays_fetched_at": (now - timedelta(days=2)).isoformat(),
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    session = FakeHolidaySession(FakeHolidayResponse(payload=[
+        {"bundesland": "SL", "start": "2026-12-23", "ende": "2026-12-27"},
+        {"bundesland": "BY", "start": "2026-12-20", "ende": "2026-12-30"},
+    ]))
+    monkeypatch.setattr(coordinator_module, "async_get_clientsession", lambda _hass: session)
+
+    await coordinator._async_refresh_school_holidays(now)
+
+    assert coordinator._school_holidays_active is True
+    assert coordinator._school_holidays_error is None
+    assert coordinator._school_holidays == [
+        {"start": "2026-12-23", "ende": "2026-12-27"}
+    ]
+    assert coordinator._school_holidays_last_fetch == now
+    assert entry.options["_school_holidays_cache_state"] == "SL"
+
+
+@pytest.mark.asyncio
+async def test_school_holiday_state_change_discards_old_cache_before_fetch(hass, monkeypatch):
+    """Changing the federal state must not reuse dates cached for the old state."""
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    now = datetime(2026, 12, 24, 12, 0, tzinfo=__import__("datetime").timezone.utc)
+    entry = make_entry({
+        "school_holidays_enabled": True,
+        "school_holidays_state": "BY",
+        "_school_holidays_cache_state": "SL",
+        "_school_holidays_cache": [
+            {"bundesland": "SL", "start": "2026-12-20", "ende": "2026-12-28"}
+        ],
+        "_school_holidays_fetched_at": now.isoformat(),
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    session = FakeHolidaySession(FakeHolidayResponse(payload=[
+        {"bundesland": "BY", "start": "2026-12-01", "ende": "2026-12-05"}
+    ]))
+    monkeypatch.setattr(coordinator_module, "async_get_clientsession", lambda _hass: session)
+
+    await coordinator._async_refresh_school_holidays(now)
+
+    assert coordinator._school_holidays == [
+        {"start": "2026-12-01", "ende": "2026-12-05"}
+    ]
+    assert coordinator._school_holidays_active is False
+    assert session.urls[0][0].endswith("/by.json")
