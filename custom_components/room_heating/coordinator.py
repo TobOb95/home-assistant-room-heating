@@ -41,6 +41,8 @@ from .validation import (
     vacation_mode_active,
     target_needs_update,
     clamp_target_temperature,
+    restore_deviation_state,
+    deviation_state_payload,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,15 +65,22 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self.manual_target = None
         self.manual_context = None
         self.status = "unknown"
-        self._deviation_since = None
-        self._deviation_direction = None
-        self._deviation_target = None
+        (self._deviation_since, self._deviation_direction, self._deviation_target) = restore_deviation_state(entry.options)
         self._last_diagnostic_warning = False
         self._school_holidays = []
         self._school_holidays_last_fetch = None
         self._school_holidays_active = False
         self._school_holidays_error = None
         self._school_holidays_state_code = None
+
+    def _set_deviation_state(self, started, direction, target):
+        """Update and persist the deviation timer only when its state changes."""
+        self._deviation_since = started
+        self._deviation_direction = direction
+        self._deviation_target = target
+        payload = deviation_state_payload(started, direction, target)
+        if any(self.entry.options.get(key) != value for key, value in payload.items()):
+            self.update_options({**self.entry.options, **payload})
 
     @property
     def opts(self):
@@ -326,9 +335,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic_warning = True
 
             if heating_blocked_by:
-                self._deviation_since = None
-                self._deviation_direction = None
-                self._deviation_target = None
+                self._set_deviation_state(None, None, None)
                 thermostat_message, thermostat_warning = thermostat_availability_diagnostic(
                     state.state, heating_blocked_by
                 )
@@ -336,17 +343,13 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     diagnostic_messages.append(thermostat_message)
                 diagnostic_warning = diagnostic_warning or thermostat_warning
             elif current_temperature_value is None:
-                self._deviation_since = None
-                self._deviation_direction = None
-                self._deviation_target = None
+                self._set_deviation_state(None, None, None)
                 diagnostic_messages.append(
                     "Raumtemperatur des ausgewählten Thermostats nicht verfügbar oder ungültig"
                 )
                 diagnostic_warning = True
             elif not 5 <= current_temperature_value <= 40:
-                self._deviation_since = None
-                self._deviation_direction = None
-                self._deviation_target = None
+                self._set_deviation_state(None, None, None)
                 diagnostic_messages.append("Unplausibler Raumtemperaturwert")
                 diagnostic_warning = True
             elif abs(deviation) >= 1.5:
@@ -357,9 +360,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     or self._deviation_target is None
                     or abs(self._deviation_target - float(target)) >= 0.5
                 ):
-                    self._deviation_since = now
-                    self._deviation_direction = direction
-                    self._deviation_target = float(target)
+                    self._set_deviation_state(now, direction, float(target))
 
                 elapsed_minutes = (now - self._deviation_since).total_seconds() / 60
                 deviation_message, deviation_warning = temperature_deviation_diagnostic(
@@ -373,9 +374,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic_messages.append(deviation_message)
                 diagnostic_warning = diagnostic_warning or deviation_warning
             else:
-                self._deviation_since = None
-                self._deviation_direction = None
-                self._deviation_target = None
+                self._set_deviation_state(None, None, None)
 
             diagnostic = "; ".join(diagnostic_messages) or "Keine Auffälligkeit"
 
