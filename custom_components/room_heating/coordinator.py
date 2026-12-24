@@ -72,6 +72,40 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self._school_holidays_active = False
         self._school_holidays_error = None
         self._school_holidays_state_code = None
+        self._restore_school_holiday_cache()
+
+    def _restore_school_holiday_cache(self):
+        """Restore validated holiday data saved in config-entry options."""
+        options = self.entry.options
+        state_code = options.get("_school_holidays_cache_state")
+        if state_code != options.get(CONF_SCHOOL_HOLIDAYS_STATE):
+            return
+        try:
+            self._school_holidays = validate_school_holidays(
+                options.get("_school_holidays_cache", []), state_code
+            )
+            fetched_at = options.get("_school_holidays_fetched_at")
+            self._school_holidays_last_fetch = (
+                datetime.fromisoformat(fetched_at) if fetched_at else None
+            )
+        except (TypeError, ValueError):
+            self._school_holidays = []
+            self._school_holidays_last_fetch = None
+            return
+        self._school_holidays_state_code = state_code
+
+    def _persist_school_holiday_cache(self):
+        """Persist the current validated holiday cache and its fetch timestamp."""
+        payload = {
+            "_school_holidays_cache": self._school_holidays,
+            "_school_holidays_fetched_at": (
+                self._school_holidays_last_fetch.isoformat()
+                if self._school_holidays_last_fetch else None
+            ),
+            "_school_holidays_cache_state": self._school_holidays_state_code,
+        }
+        if any(self.entry.options.get(key) != value for key, value in payload.items()):
+            self.update_options({**self.entry.options, **payload})
 
     def _set_deviation_state(self, started, direction, target):
         """Update and persist the deviation timer only when its state changes."""
@@ -139,6 +173,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self._school_holidays = []
             self._school_holidays_state_code = None
             self._school_holidays_last_fetch = None
+            self._persist_school_holiday_cache()
             return
 
         if state_code != self._school_holidays_state_code:
@@ -147,6 +182,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self._school_holidays_error = None
             self._school_holidays_last_fetch = None
             self._school_holidays_state_code = state_code
+            self._persist_school_holiday_cache()
 
         due = school_holiday_refresh_due(
             self._school_holidays_last_fetch,
@@ -163,6 +199,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     payload = await response.json()
                 self._school_holidays = validate_school_holidays(payload, state_code)
                 self._school_holidays_error = None
+                self._persist_school_holiday_cache()
             except Exception as err:
                 self._school_holidays_error = str(err)
                 _LOGGER.warning(
