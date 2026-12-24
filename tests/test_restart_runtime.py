@@ -50,7 +50,7 @@ async def test_new_coordinator_restores_school_holiday_cache_without_refetch(has
         "school_holidays_enabled": True,
         "school_holidays_state": "SL",
         "_school_holidays_cache": [
-            {"start": "2026-12-20", "ende": "2026-12-28"}
+            {"bundesland": "SL", "start": "2026-12-20", "ende": "2026-12-28"}
         ],
         "_school_holidays_fetched_at": fetched_at.isoformat(),
         "_school_holidays_cache_state": "SL",
