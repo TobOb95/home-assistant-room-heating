@@ -32,11 +32,18 @@ def _key_for(schema, field):
     return next(key for key in schema.schema if getattr(key, "schema", None) == field)
 
 
+def _default(key):
+    default = key.default
+    if callable(default):
+        default = default()
+    return None if default is vol.UNDEFINED else default
+
+
 def test_school_holiday_state_has_no_implicit_federal_state_default():
     schema = _schema()
     state_key = _key_for(schema, CONF_SCHOOL_HOLIDAYS_STATE)
 
-    assert state_key.default() is None
+    assert _default(state_key) is None
     state_selector = schema.schema[state_key]
     assert isinstance(state_selector, selector.SelectSelector)
     assert {
@@ -55,7 +62,7 @@ def test_school_holidays_are_disabled_by_default():
     schema = _schema()
     enabled_key = _key_for(schema, CONF_SCHOOL_HOLIDAYS_ENABLED)
 
-    assert enabled_key.default() is False
+    assert _default(enabled_key) is False
 
 
 def test_all_seven_schedule_days_remain_in_options_schema():
@@ -76,4 +83,4 @@ def test_notification_action_selectors_preserve_each_channel_independently():
     for field, actions in configured.items():
         key = _key_for(schema, field)
         assert isinstance(schema.schema[key], selector.ActionSelector)
-        assert key.default() == actions
+        assert _default(key) == actions
