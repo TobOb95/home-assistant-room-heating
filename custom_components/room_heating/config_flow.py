@@ -58,7 +58,7 @@ def _trv_sensor_selector():
 
 def _optional_field(key, current):
     """Avoid passing invalid None defaults to Home Assistant selectors."""
-    if key in current:
+    if key in current and current[key] is not None:
         return vol.Optional(key, default=current[key])
     return vol.Optional(key)
 
