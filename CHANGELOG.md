@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Raumdiagnosen: Isttemperatur, Soll-Ist-Abweichung und Warnstatus; anhaltende Abweichungen ab 1,5 °C nach 15 Minuten in beide Richtungen.
+- Nach einer Sollwertänderung erhält die Diagnose 15 Minuten Aufheizzeit; erst danach beginnt die 15-minütige Prüfung auf eine anhaltende Abweichung.
 - Zusätzliche Diagnosen für Better Thermostat, einschließlich Nichterreichbarkeit und gemeldeter Heizsperren.
 - Optionale Überwachung ausgewählter TRVZB-Temperaturquellen und eines TRV-Batteriesensors; Warnung bei höchstens 20 % Batteriestand.
 - Virtuelles Raumthermostat pro Raum für temporäre Sollwertänderungen über Home Assistant oder kompatible Sprachsteuerungen.
@@ -45,3 +46,4 @@
 - Stellt eine Dashboard-Karte zum Anzeigen und Bearbeiten von Wochenplänen bereit.
 - Unterstützt mehrere Heizphasen pro Wochentag mit unabhängiger Freigabe.
 - Ergänzt Komfort-, Eco- und Urlaubstemperaturen sowie einen Urlaubsmodus.
+
