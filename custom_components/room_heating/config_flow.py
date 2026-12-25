@@ -56,6 +56,14 @@ def _trv_sensor_selector():
     )
 
 
+def _optional_field(key, current):
+    """Avoid passing invalid None defaults to Home Assistant selectors."""
+    if key in current:
+        return vol.Optional(key, default=current[key])
+    return vol.Optional(key)
+
+
+
 class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
@@ -121,7 +129,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
     def _schema(self, current, schedule):
         fields = {
             vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _climate_selector(),
-            vol.Optional(CONF_BATTERY, default=current.get(CONF_BATTERY)): _battery_sensor_selector(),
+            _optional_field(CONF_BATTERY, current): _battery_sensor_selector(),
             vol.Optional(CONF_TRV_SENSOR_SELECTORS, default=current.get(CONF_TRV_SENSOR_SELECTORS, [])): _trv_sensor_selector(),
             vol.Optional(CONF_NOTIFY_HA_ACTION, default=current.get(CONF_NOTIFY_HA_ACTION, [])): selector.ActionSelector(),
             vol.Optional(CONF_NOTIFY_MOBILE_ACTION, default=current.get(CONF_NOTIFY_MOBILE_ACTION, [])): selector.ActionSelector(),
@@ -130,7 +138,7 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
             vol.Required(CONF_ECO, default=current.get(CONF_ECO, 17.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_VACATION_TEMP, default=current.get(CONF_VACATION_TEMP, 16.0)): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
             vol.Optional(CONF_SCHOOL_HOLIDAYS_ENABLED, default=current.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False)): bool,
-            vol.Optional(CONF_SCHOOL_HOLIDAYS_STATE, default=current.get(CONF_SCHOOL_HOLIDAYS_STATE)): selector.SelectSelector(
+            _optional_field(CONF_SCHOOL_HOLIDAYS_STATE, current): selector.SelectSelector(
                 selector.SelectSelectorConfig(
                     options=[{"value": code, "label": name} for code, name in SCHOOL_HOLIDAY_STATES.items()],
                     mode=selector.SelectSelectorMode.DROPDOWN,
