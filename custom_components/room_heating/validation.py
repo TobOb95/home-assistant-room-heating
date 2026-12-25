@@ -155,6 +155,8 @@ def temperature_deviation_diagnostic(deviation, elapsed_minutes):
     """Describe a sustained temperature deviation in either direction."""
     if abs(deviation) < 1.5:
         return "Keine Auffälligkeit", False
+    if elapsed_minutes < 0:
+        return "Aufheizzeit nach Sollwertänderung läuft", False
     if elapsed_minutes < 15:
         return f"Temperaturabweichung wird beobachtet: {deviation:+.1f} °C", False
     if deviation > 0:
@@ -454,3 +456,4 @@ def school_holiday_refresh_due(last_fetch, now, last_error=False):
 def vacation_mode_active(manual_vacation, school_holiday_active):
     """Combine manual vacation mode with the automatic school-holiday state."""
     return bool(manual_vacation or school_holiday_active)
+
