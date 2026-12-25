@@ -88,10 +88,10 @@ async def test_failed_set_temperature_is_retried_on_next_update(hass):
     ],
 )
 @pytest.mark.asyncio
-async def test_sustained_temperature_deviation_is_reported_after_15_minutes(
+async def test_sustained_temperature_deviation_is_reported_after_warmup_and_15_minutes(
     hass, current_temperature, expected_direction, expected_warning
 ):
-    """Both warm and cold deviations warn only after the observation window."""
+    """Setpoint changes get a warmup period before the observation window."""
     entry = make_entry({"schedule": {"3": []}})
     hass.states.async_set(
         "climate.test_room",
@@ -115,10 +115,14 @@ async def test_sustained_temperature_deviation_is_reported_after_15_minutes(
 
     await coordinator.async_update(now=start)
     assert coordinator.data["diagnostic_warning"] is False
-    assert "wird beobachtet" in coordinator.data["diagnostic"]
+    assert "Aufheizzeit" in coordinator.data["diagnostic"]
     assert coordinator._deviation_direction == expected_direction
 
     await coordinator.async_update(now=start.replace(minute=15))
+    assert coordinator.data["diagnostic_warning"] is False
+    assert "wird beobachtet" in coordinator.data["diagnostic"]
+
+    await coordinator.async_update(now=start.replace(minute=30))
     assert coordinator.data["diagnostic_warning"] is True
     assert expected_warning in coordinator.data["diagnostic"]
     assert coordinator.data["temperature_deviation"] == (
@@ -165,10 +169,10 @@ async def test_deviation_timer_restarts_when_direction_changes(hass):
     )
     await coordinator.async_update(now=start.replace(minute=10))
     assert coordinator._deviation_direction == "cold"
-    assert coordinator._deviation_since == start.replace(minute=10)
+    assert coordinator._deviation_since == start.replace(minute=25)
     assert coordinator.data["diagnostic_warning"] is False
 
-    await coordinator.async_update(now=start.replace(minute=25))
+    await coordinator.async_update(now=start.replace(minute=40))
     assert coordinator.data["diagnostic_warning"] is True
     assert "Solltemperatur wird nicht erreicht" in coordinator.data["diagnostic"]
 
@@ -197,7 +201,7 @@ async def test_recovery_clears_deviation_timer_before_next_warning(hass):
     start = datetime(2026, 12, 24, 12, 0)
 
     await coordinator.async_update(now=start)
-    assert coordinator._deviation_since == start
+    assert coordinator._deviation_since == start.replace(minute=15)
 
     hass.states.async_set(
         "climate.test_room",
@@ -224,10 +228,10 @@ async def test_recovery_clears_deviation_timer_before_next_warning(hass):
         },
     )
     await coordinator.async_update(now=start.replace(minute=20))
-    assert coordinator._deviation_since == start.replace(minute=20)
+    assert coordinator._deviation_since == start.replace(minute=35)
     assert coordinator.data["diagnostic_warning"] is False
 
-    await coordinator.async_update(now=start.replace(minute=35))
+    await coordinator.async_update(now=start.replace(minute=50))
     assert coordinator.data["diagnostic_warning"] is True
     assert "Raum deutlich zu warm" in coordinator.data["diagnostic"]
 
@@ -256,7 +260,7 @@ async def test_deviation_timer_restarts_when_target_changes(hass):
     hass.services.async_register("climate", "set_temperature", set_temperature)
     start = datetime(2026, 12, 24, 12, 0)
     await coordinator.async_update(now=start)
-    assert coordinator._deviation_since == start
+    assert coordinator._deviation_since == start.replace(minute=15)
 
     entry.options = {**entry.options, "eco_temperature": 18}
     hass.states.async_set(
@@ -266,7 +270,7 @@ async def test_deviation_timer_restarts_when_target_changes(hass):
     )
     await coordinator.async_update(now=start.replace(minute=10))
     assert coordinator._deviation_target == 18.0
-    assert coordinator._deviation_since == start.replace(minute=10)
+    assert coordinator._deviation_since == start.replace(minute=25)
     assert coordinator.data["diagnostic_warning"] is False
 
 
@@ -288,7 +292,7 @@ async def test_unavailable_thermostat_interrupts_deviation_observation(hass):
     coordinator.update_options = persist_options
     start = datetime(2026, 12, 24, 12, 0)
     await coordinator.async_update(now=start)
-    assert coordinator._deviation_since == start
+    assert coordinator._deviation_since == start.replace(minute=15)
 
     hass.states.async_set("climate.test_room", "unavailable")
     await coordinator.async_update(now=start.replace(minute=10))
@@ -813,3 +817,4 @@ async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypa
     assert coordinator.data["diagnostic_warning"] is True
     assert len(notifications) == 2
     assert "TRV" in notifications[-1]["message"]
+
