@@ -78,7 +78,7 @@ From Home Assistant 2026.6, the card editor can also suggest a matching room whe
 
 You can select any Home Assistant climate entity in the Room Heating settings. Room Heating sends the scheduled target temperature to that entity. If the selected entity provides Better Thermostat attributes such as `heating_blocked_by`, Room Heating can use them for additional diagnostics.
 
-The temperature diagnostic uses the room temperature reported by the selected climate entity. A difference of at least 1.5 °C is observed and reported as a warning after 15 minutes. Both directions are monitored: a room that becomes significantly warmer than requested and a room that does not reach the requested temperature. The observation period restarts if the deviation changes direction or the target temperature changes. Its state is stored in the room entry options and continues after a Home Assistant restart.
+The temperature diagnostic uses the room temperature reported by the selected climate entity. After a target change, a deviation of at least 1.5 °C gets a 15-minute warm-up period. If it persists for a further 15 minutes, Room Heating reports a warning. Both directions are monitored: a room that becomes significantly warmer than requested and a room that does not reach the requested temperature. The warm-up and observation periods restart if the deviation changes direction or the target temperature changes. Their state is stored in the room entry options and continues after a Home Assistant restart.
 
 The diagnostic is exposed as a sensor and a warning binary sensor. Room temperature and the temperature difference are also provided as sensors.
 
@@ -129,3 +129,4 @@ You do not need to remove and re-add the integration or rooms for a normal updat
 HACS detects the latest published GitHub version from its release tag, for example `v1.0.5`. Changing the version in the integration's manifest alone does not publish a HACS update.
 
 The [custom usage license](LICENSE) permits private, non-commercial use of the unmodified original version. Modifications, use of modified versions, and redistribution outside GitHub repository and fork features are not permitted. GitHub forks remain subject to GitHub's Terms of Service.
+
