@@ -1,7 +1,7 @@
 """Schedule engine for Room Heating Scheduler."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import math
 import logging
@@ -397,7 +397,11 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     direction,
                     float(target),
                 ):
-                    self._set_deviation_state(now, direction, float(target))
+                    # Let the room react to a new effective setpoint before
+                    # starting the sustained-deviation observation window.
+                    self._set_deviation_state(
+                        now + timedelta(minutes=15), direction, float(target)
+                    )
 
                 elapsed_minutes = (now - self._deviation_since).total_seconds() / 60
                 deviation_message, deviation_warning = temperature_deviation_diagnostic(
@@ -515,3 +519,4 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
         self.vacation = enabled
         await self.async_update()
+
