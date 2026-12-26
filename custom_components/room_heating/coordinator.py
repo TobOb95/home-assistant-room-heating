@@ -7,6 +7,7 @@ import math
 import logging
 
 from homeassistant.util import dt as dt_util
+from homeassistant.core import Context
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.script import Script
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -260,9 +261,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 sequence,
                 f"Room Heating {label} notification",
                 "room_heating",
-                variables=variables,
             )
-            await script.async_run()
+            await script.async_run(variables, context=Context())
 
         def log_channel_error(label, err):
             _LOGGER.error(

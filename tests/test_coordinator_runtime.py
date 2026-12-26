@@ -619,14 +619,13 @@ async def test_notification_channels_are_independent_and_only_run_on_warning_edg
     calls = []
 
     class FakeScript:
-        def __init__(self, _hass, sequence, name, _domain, variables=None):
+        def __init__(self, _hass, sequence, name, _domain):
             self.sequence = sequence
             self.name = name
-            self.variables = variables
 
-        async def async_run(self):
+        async def async_run(self, variables=None, context=None):
             action = self.sequence[0]["action"]
-            calls.append((action, self.variables))
+            calls.append((action, variables, context))
             if action == "test.notify_mobile":
                 raise RuntimeError("mobile channel unavailable")
 
@@ -641,6 +640,7 @@ async def test_notification_channels_are_independent_and_only_run_on_warning_edg
     assert all(call[1]["room_name"] == "Test room" for call in calls)
     assert all(call[1]["current_temperature"] == 20 for call in calls)
     assert all(call[1]["target_temperature"] == 18 for call in calls)
+    assert all(call[2] is not None for call in calls)
 
     # A persistent warning does not send duplicate notifications.
     await coordinator._async_notify_diagnostic(True, "Weiterhin zu warm")
@@ -808,12 +808,11 @@ async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypa
     notifications = []
 
     class FakeScript:
-        def __init__(self, _hass, sequence, _name, _domain, variables=None):
-            self.sequence = sequence
-            self.variables = variables
+        def __init__(self, _hass, _sequence, _name, _domain):
+            pass
 
-        async def async_run(self):
-            notifications.append(self.variables)
+        async def async_run(self, variables=None, context=None):
+            notifications.append((variables, context))
 
     monkeypatch.setattr(coordinator_module, "Script", FakeScript)
     now = datetime(2026, 12, 24, 12, 0)
@@ -821,6 +820,8 @@ async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypa
     await coordinator.async_update(now=now)
     assert coordinator.data["diagnostic_warning"] is True
     assert len(notifications) == 1
+    assert notifications[0][0]["room_name"] == "Test room"
+    assert notifications[0][1] is not None
 
     # Both independent faults recover: normal source and healthy battery.
     hass.states.async_set(
