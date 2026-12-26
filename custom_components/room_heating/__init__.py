@@ -15,6 +15,7 @@ from .const import (
     CONF_ECO,
     CONF_ROOM,
     CONF_SCHEDULE,
+    CONF_HOLIDAY_SCHEDULE,
     CONF_VACATION,
     CONF_VACATION_TEMP,
     DOMAIN,
@@ -45,6 +46,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
         try:
             schedule = validate_schedule(call.data["schedule"])
+            holiday_schedule = (
+                validate_schedule(call.data[CONF_HOLIDAY_SCHEDULE])
+                if CONF_HOLIDAY_SCHEDULE in call.data else None
+            )
         except (ValueError, TypeError, KeyError) as err:
             raise vol.Invalid(f"Invalid heating schedule: {err}") from err
 
@@ -52,6 +57,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             **coordinator.entry.options,
             CONF_SCHEDULE: schedule,
         }
+        if holiday_schedule is not None:
+            options[CONF_HOLIDAY_SCHEDULE] = holiday_schedule
 
         coordinator.update_options(options)
 
@@ -82,6 +89,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             return
         try:
             schedule = validate_schedule(call.data["schedule"])
+            holiday_schedule = (
+                validate_schedule(call.data[CONF_HOLIDAY_SCHEDULE])
+                if CONF_HOLIDAY_SCHEDULE in call.data else None
+            )
         except (ValueError, TypeError, KeyError) as err:
             raise vol.Invalid(f"Invalid heating schedule: {err}") from err
         options = {
@@ -91,6 +102,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             CONF_ECO: call.data["eco_temperature"],
             CONF_VACATION_TEMP: call.data["vacation_temperature"],
         }
+        if holiday_schedule is not None:
+            options[CONF_HOLIDAY_SCHEDULE] = holiday_schedule
         coordinator.update_options(options)
         await coordinator.async_update()
 
@@ -134,6 +147,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         schema=vol.Schema({
             vol.Required("entry_id"): str,
             vol.Required("schedule"): vol.Any(dict, str),
+            vol.Optional(CONF_HOLIDAY_SCHEDULE): vol.Any(dict, str),
         }),
     )
 
@@ -159,6 +173,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         schema=vol.Schema({
             vol.Required("entry_id"): str,
             vol.Required("schedule"): vol.Any(dict, str),
+            vol.Optional(CONF_HOLIDAY_SCHEDULE): vol.Any(dict, str),
             vol.Required("comfort_temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required("eco_temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required("vacation_temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),

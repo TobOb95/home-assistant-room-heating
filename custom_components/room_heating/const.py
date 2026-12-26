@@ -10,6 +10,7 @@ CONF_NOTIFY_ALEXA_ACTION = "notify_alexa_action"
 CONF_COMFORT = "comfort_temperature"
 CONF_ECO = "eco_temperature"
 CONF_SCHEDULE = "schedule"
+CONF_HOLIDAY_SCHEDULE = "holiday_schedule"
 CONF_VACATION = "vacation"
 CONF_VACATION_TEMP = "vacation_temperature"
 
@@ -24,6 +25,13 @@ DEFAULT_SCHEDULE.update({
     "5": [{"start": "08:00", "end": "23:00", "temperature": 21.0}],
     "6": [{"start": "08:00", "end": "22:30", "temperature": 21.0}],
 })
+
+# School holidays use their own editable weekly plan. New rooms start with a
+# copy of the regular plan, which can then be adjusted independently.
+DEFAULT_HOLIDAY_SCHEDULE = {
+    day: [dict(period) for period in periods]
+    for day, periods in DEFAULT_SCHEDULE.items()
+}
 
 CONF_SCHOOL_HOLIDAYS_ENABLED = "school_holidays_enabled"
 CONF_SCHOOL_HOLIDAYS_STATE = "school_holidays_state"

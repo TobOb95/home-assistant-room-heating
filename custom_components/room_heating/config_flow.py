@@ -7,10 +7,10 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 
 from .const import (
-    CONF_BATTERY, CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE,
+    CONF_BATTERY, CONF_CLIMATE, CONF_COMFORT, CONF_ECO, CONF_SCHEDULE, CONF_HOLIDAY_SCHEDULE,
     CONF_VACATION_TEMP, CONF_TRV_SENSOR_SELECTORS, CONF_NOTIFY_HA_ACTION,
     CONF_NOTIFY_MOBILE_ACTION, CONF_NOTIFY_ALEXA_ACTION, CONF_SCHOOL_HOLIDAYS_ENABLED,
-    CONF_SCHOOL_HOLIDAYS_STATE, SCHOOL_HOLIDAY_STATES, DEFAULT_SCHEDULE, DOMAIN
+    CONF_SCHOOL_HOLIDAYS_STATE, SCHOOL_HOLIDAY_STATES, DEFAULT_SCHEDULE, DEFAULT_HOLIDAY_SCHEDULE, DOMAIN
 )
 from .validation import build_options_payload, validate_room_name, validate_schedule
 
@@ -20,9 +20,9 @@ DAY_NAMES = {
 }
 
 
-def _schedule_from_input(user_input):
+def _schedule_from_input(user_input, prefix="day"):
     return validate_schedule({
-        day: json.loads(user_input[f"day_{day}"]) for day in DAY_NAMES
+        day: json.loads(user_input[f"{prefix}_{day}"]) for day in DAY_NAMES
     })
 
 
@@ -83,7 +83,7 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=room_name,
-                    data={**user_input, "room_name": room_name, CONF_SCHEDULE: DEFAULT_SCHEDULE},
+                    data={**user_input, "room_name": room_name, CONF_SCHEDULE: DEFAULT_SCHEDULE, CONF_HOLIDAY_SCHEDULE: DEFAULT_HOLIDAY_SCHEDULE},
                 )
 
         schema = vol.Schema({
@@ -108,25 +108,31 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         current = {**self.config_entry.data, **self.config_entry.options}
         schedule = current.get(CONF_SCHEDULE, DEFAULT_SCHEDULE)
+        holiday_schedule = current.get(CONF_HOLIDAY_SCHEDULE, schedule)
         if user_input:
             if user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED) and not user_input.get(CONF_SCHOOL_HOLIDAYS_STATE):
                 return self.async_show_form(
-                    step_id="init", data_schema=self._schema({**current, **user_input}, schedule),
+                    step_id="init", data_schema=self._schema({**current, **user_input}, schedule, holiday_schedule),
                     errors={"base": "school_holidays_state_required"}
                 )
             try:
                 parsed = _schedule_from_input(user_input)
+                parsed_holiday = _schedule_from_input(user_input, "holiday_day")
             except (ValueError, TypeError, KeyError, json.JSONDecodeError):
                 return self.async_show_form(
-                    step_id="init", data_schema=self._schema({**current, **user_input}, schedule),
+                    step_id="init", data_schema=self._schema({**current, **user_input}, schedule, holiday_schedule),
                     errors={"base": "invalid_schedule"}
                 )
             return self.async_create_entry(
-                data=build_options_payload(user_input, current, parsed)
+                data=build_options_payload(user_input, current, parsed, parsed_holiday)
             )
-        return self.async_show_form(step_id="init", data_schema=self._schema(current, schedule))
+        return self.async_show_form(step_id="init", data_schema=self._schema(current, schedule, holiday_schedule))
 
-    def _schema(self, current, schedule):
+    def _schema(self, current, schedule, holiday_schedule=None):
+        holiday_schedule = holiday_schedule or current.get(
+            CONF_HOLIDAY_SCHEDULE,
+            current.get(CONF_SCHEDULE, DEFAULT_HOLIDAY_SCHEDULE),
+        )
         fields = {
             vol.Required(CONF_CLIMATE, default=current.get(CONF_CLIMATE)): _climate_selector(),
             _optional_field(CONF_BATTERY, current): _battery_sensor_selector(),
@@ -147,4 +153,6 @@ class RoomHeatingOptionsFlow(config_entries.OptionsFlow):
         }
         for day, name in DAY_NAMES.items():
             fields[vol.Required(f"day_{day}", default=current.get(f"day_{day}", _schedule_text(schedule, day)))] = str
+        for day, name in DAY_NAMES.items():
+            fields[vol.Required(f"holiday_day_{day}", default=current.get(f"holiday_day_{day}", _schedule_text(holiday_schedule, day)))] = str
         return vol.Schema(fields)

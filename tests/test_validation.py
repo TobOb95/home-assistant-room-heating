@@ -30,7 +30,6 @@ schedule_context = _VALIDATION.schedule_context
 school_holiday_active = _VALIDATION.school_holiday_active
 school_holiday_refresh_due = _VALIDATION.school_holiday_refresh_due
 restore_school_holiday_cache = _VALIDATION.restore_school_holiday_cache
-vacation_mode_active = _VALIDATION.vacation_mode_active
 target_needs_update = _VALIDATION.target_needs_update
 clamp_target_temperature = _VALIDATION.clamp_target_temperature
 restore_deviation_state = _VALIDATION.restore_deviation_state
@@ -258,6 +257,18 @@ class OptionsPayloadTests(unittest.TestCase):
         )
         self.assertTrue(payload["school_holidays_enabled"])
         self.assertEqual(payload["school_holidays_state"], "BY")
+
+    def test_options_payload_stores_holiday_plan_separately(self):
+        regular = {"0": [{"start": "06:00", "end": "08:00", "temperature": 21}]}
+        holidays = {"0": [{"start": "09:00", "end": "11:00", "temperature": 19}]}
+        payload = build_options_payload(
+            {"climate_entity": "climate.living_room", "comfort_temperature": 21,
+             "eco_temperature": 17, "vacation_temperature": 16},
+            {"schedule": regular}, regular, holidays,
+        )
+
+        self.assertEqual(payload["schedule"], regular)
+        self.assertEqual(payload["holiday_schedule"], holidays)
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -692,51 +703,46 @@ class VacationModeTransitionTests(unittest.TestCase):
             {"start": "06:00", "end": "22:00", "temperature": 21},
         ]})
 
-    def test_automatic_school_holiday_starts_vacation_temperature(self):
-        vacation = vacation_mode_active(False, True)
+    def test_automatic_school_holiday_uses_separate_schedule(self):
+        holiday_schedule = validate_schedule({"2": [
+            {"start": "06:00", "end": "22:00", "temperature": 18},
+        ]})
         self.assertEqual(
-            target_for_schedule(self.schedule, self.now, 17, vacation, 16),
-            (16.0, "vacation"),
+            target_for_schedule(self.schedule, self.now, 17, False, 16, True, holiday_schedule),
+            (18.0, "holiday_comfort"),
         )
 
     def test_automatic_school_holiday_end_resumes_weekly_schedule(self):
-        during_holiday = vacation_mode_active(False, True)
-        after_holiday = vacation_mode_active(False, False)
+        holiday_schedule = validate_schedule({"2": [
+            {"start": "06:00", "end": "22:00", "temperature": 18},
+        ]})
         self.assertEqual(
-            target_for_schedule(self.schedule, self.now, 17, during_holiday, 16),
-            (16.0, "vacation"),
+            target_for_schedule(self.schedule, self.now, 17, False, 16, True, holiday_schedule),
+            (18.0, "holiday_comfort"),
         )
         self.assertEqual(
-            target_for_schedule(self.schedule, self.now, 17, after_holiday, 16),
+            target_for_schedule(self.schedule, self.now, 17, False, 16, False, holiday_schedule),
             (21.0, "comfort"),
         )
 
-    def test_manual_vacation_remains_active_after_school_holiday_ends(self):
-        during_holiday = vacation_mode_active(True, True)
-        after_holiday = vacation_mode_active(True, False)
-        self.assertTrue(during_holiday)
-        self.assertTrue(after_holiday)
+    def test_manual_vacation_overrides_automatic_holiday_schedule(self):
+        holiday_schedule = validate_schedule({"2": [
+            {"start": "06:00", "end": "22:00", "temperature": 18},
+        ]})
         self.assertEqual(
-            target_for_schedule(self.schedule, self.now, 17, after_holiday, 16),
+            target_for_schedule(self.schedule, self.now, 17, True, 16, True, holiday_schedule),
             (16.0, "vacation"),
         )
 
-    def test_manual_vacation_can_be_disabled_after_automatic_holiday(self):
-        self.assertTrue(vacation_mode_active(True, False))
-        self.assertFalse(vacation_mode_active(False, False))
-
-    def test_temporary_override_context_exits_vacation_when_all_modes_end(self):
-        vacation_context = schedule_context(self.schedule, self.now, 17, True, 16)
-        normal_context = schedule_context(self.schedule, self.now, 17, False, 16)
-        self.assertNotEqual(vacation_context, normal_context)
-
-    def test_manual_vacation_keeps_context_when_automatic_holiday_ends(self):
-        manual_and_auto = vacation_mode_active(True, True)
-        manual_only = vacation_mode_active(True, False)
+    def test_holiday_schedule_context_is_distinct_from_regular_schedule(self):
+        holiday_schedule = validate_schedule({"2": [
+            {"start": "06:00", "end": "22:00", "temperature": 18},
+        ]})
         self.assertEqual(
-            schedule_context(self.schedule, self.now, 17, manual_and_auto, 16),
-            schedule_context(self.schedule, self.now, 17, manual_only, 16),
+            schedule_context(self.schedule, self.now, 17, False, 16, True, holiday_schedule)[0],
+            "holiday_comfort",
         )
+        self.assertEqual(schedule_context(self.schedule, self.now, 17)[0], "comfort")
 
 
 class ManualOverrideScheduleContextTests(unittest.TestCase):

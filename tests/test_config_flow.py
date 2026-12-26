@@ -72,6 +72,13 @@ def test_all_seven_schedule_days_remain_in_options_schema():
         assert _key_for(schema, f"day_{day}") in schema.schema
 
 
+def test_all_seven_holiday_schedule_days_are_editable():
+    schema = _schema()
+
+    for day in DAY_NAMES:
+        assert _key_for(schema, f"holiday_day_{day}") in schema.schema
+
+
 def test_notification_action_selectors_preserve_each_channel_independently():
     configured = {
         CONF_NOTIFY_HA_ACTION: [{"action": "persistent_notification.create"}],

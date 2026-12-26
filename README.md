@@ -86,7 +86,7 @@ Für die Sprachsteuerung kann die virtuelle Klima-Entität über die Home-Assist
 
 ## Automatische Schulferien
 
-In den Einstellungen jedes Raums kannst du **Automatische Schulferien berücksichtigen** aktivieren und eines der 16 deutschen Bundesländer auswählen. Während eines gemeldeten Schulferienzeitraums verwendet dieser Raum automatisch die eingestellte Urlaubstemperatur. Nach dem letzten Ferientag kehrt Room Heating zum normalen Wochenplan zurück. Der manuelle Urlaubsmodus bleibt zusätzlich verfügbar.
+In den Einstellungen jedes Raums kannst du **Automatische Schulferien berücksichtigen** aktivieren und eines der 16 deutschen Bundesländer auswählen. Während eines gemeldeten Schulferienzeitraums verwendet dieser Raum automatisch seinen separaten Ferien-Heizplan. Den Ferienplan bearbeitest du in den Room-Heating-Einstellungen; er ist unabhängig vom normalen Wochenplan. Der manuelle Urlaubsmodus bleibt separat und verwendet weiterhin die Urlaubstemperatur. Nach dem letzten Ferientag kehrt Room Heating zum normalen Wochenplan zurück.
 
 Die Ferien werden über die öffentliche JSON-API von [schulferiendaten.de](https://schulferiendaten.de/) abgerufen und während der Laufzeit zwischengespeichert. Room Heating fragt die Daten höchstens einmal täglich ab; nach einem Abruffehler wird frühestens nach sechs Stunden erneut versucht. Der Zwischenspeicher wird in den Optionen des Raumeintrags gespeichert und nach einem Home-Assistant-Neustart wiederhergestellt. Stimmen gespeicherter Bundesland-Code und aktuelle Auswahl nicht überein, wird der alte Cache nicht verwendet. Bei einem vorübergehenden API-Ausfall bleiben zuvor gespeicherte gültige Ferientermine nutzbar. Während derselben Laufzeit wird nach einem Abruffehler frühestens nach sechs Stunden erneut versucht. Ein ungültiger oder nicht zeitzonenbezogener Abrufzeitpunkt erzwingt einen neuen Abruf, ohne die validierten Ferientermine vorschnell zu verwerfen. Die API deckt veröffentlichte Termine für 2025 bis 2030 ab; noch nicht festgelegte Ferien sind nicht enthalten. Einzelne bewegliche Ferientage einer Schule können fehlen.
 
@@ -121,4 +121,3 @@ Du musst die Integration oder Räume für ein normales Update nicht entfernen un
 HACS zeigt die neueste veröffentlichte GitHub-Version anhand des Release-Tags an, zum Beispiel `v1.0.5`. Die Versionsnummer in der Integrationsdatei allein veröffentlicht kein HACS-Update.
 
 Die [individuelle Nutzungslizenz](LICENSE) erlaubt die private, nicht kommerzielle Nutzung der unveränderten Originalversion. Änderungen, die Nutzung veränderter Versionen und Weitergabe außerhalb der GitHub-Repository- und Fork-Funktionen sind nicht erlaubt. GitHub-Forks bleiben im Rahmen der GitHub-Nutzungsbedingungen möglich.
-

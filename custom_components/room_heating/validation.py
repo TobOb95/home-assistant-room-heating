@@ -18,7 +18,7 @@ def validate_room_name(value):
     return name
 
 
-def build_options_payload(user_input, current, parsed_schedule):
+def build_options_payload(user_input, current, parsed_schedule, parsed_holiday_schedule=None):
     """Build a complete options payload while preserving independent vacation mode."""
     return {
         "climate_entity": user_input["climate_entity"],
@@ -43,6 +43,11 @@ def build_options_payload(user_input, current, parsed_schedule):
             if user_input.get("school_holidays_enabled") else None
         ),
         "schedule": parsed_schedule,
+        "holiday_schedule": (
+            parsed_holiday_schedule
+            if parsed_holiday_schedule is not None
+            else current.get("holiday_schedule", parsed_schedule)
+        ),
     }
 
 
@@ -111,30 +116,36 @@ def target_for_schedule(
     eco_temperature: float,
     vacation: bool = False,
     vacation_temperature: float = 16,
+    school_holiday: bool = False,
+    holiday_schedule=None,
 ):
     """Resolve the target for the current local date and time."""
     if vacation:
         return float(vacation_temperature), "vacation"
 
-    day_periods = schedule.get(str(now.weekday()), [])
+    is_holiday = school_holiday and holiday_schedule is not None
+    active_schedule = holiday_schedule if is_holiday else schedule
+    day_periods = active_schedule.get(str(now.weekday()), [])
     current_time = now.strftime("%H:%M")
     for period in day_periods:
         if (
             period.get("enabled", True)
             and period["start"] <= current_time < period["end"]
         ):
-            return float(period["temperature"]), "comfort"
+            return float(period["temperature"]), "holiday_comfort" if is_holiday else "comfort"
 
-    return float(eco_temperature), "eco"
+    return float(eco_temperature), "holiday_eco" if is_holiday else "eco"
 
 
-def schedule_context(schedule, now: datetime, eco_temperature: float, vacation: bool = False, vacation_temperature: float = 16):
+def schedule_context(schedule, now: datetime, eco_temperature: float, vacation: bool = False, vacation_temperature: float = 16, school_holiday: bool = False, holiday_schedule=None):
     """Identify the active schedule slot, including each distinct eco interval."""
     if vacation:
         return ("vacation", float(vacation_temperature))
 
+    is_holiday = school_holiday and holiday_schedule is not None
+    active_schedule = holiday_schedule if is_holiday else schedule
     periods = [
-        period for period in schedule.get(str(now.weekday()), [])
+        period for period in active_schedule.get(str(now.weekday()), [])
         if period.get("enabled", True)
     ]
     current_time = now.strftime("%H:%M")
@@ -142,13 +153,13 @@ def schedule_context(schedule, now: datetime, eco_temperature: float, vacation: 
     for index, period in enumerate(periods):
         if period["start"] <= current_time < period["end"]:
             return (
-                "comfort", now.weekday(), index, period["start"], period["end"],
+                "holiday_comfort" if is_holiday else "comfort", now.weekday(), index, period["start"], period["end"],
                 float(period["temperature"]),
             )
         if period["end"] <= current_time:
             ended_periods += 1
 
-    return ("eco", now.weekday(), ended_periods, float(eco_temperature))
+    return ("holiday_eco" if is_holiday else "eco", now.weekday(), ended_periods, float(eco_temperature))
 
 
 def temperature_deviation_diagnostic(deviation, elapsed_minutes):
@@ -451,9 +462,3 @@ def school_holiday_refresh_due(last_fetch, now, last_error=False):
         return now - last_fetch >= interval
     except (TypeError, ValueError):
         return True
-
-
-def vacation_mode_active(manual_vacation, school_holiday_active):
-    """Combine manual vacation mode with the automatic school-holiday state."""
-    return bool(manual_vacation or school_holiday_active)
-

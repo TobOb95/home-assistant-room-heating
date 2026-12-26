@@ -3,7 +3,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_COMFORT, CONF_ECO, CONF_ROOM, CONF_SCHEDULE, CONF_VACATION_TEMP, CONF_SCHOOL_HOLIDAYS_ENABLED, CONF_SCHOOL_HOLIDAYS_STATE, DOMAIN
+from .const import CONF_COMFORT, CONF_ECO, CONF_ROOM, CONF_SCHEDULE, CONF_HOLIDAY_SCHEDULE, CONF_VACATION_TEMP, CONF_SCHOOL_HOLIDAYS_ENABLED, CONF_SCHOOL_HOLIDAYS_STATE, DOMAIN
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
@@ -39,11 +39,12 @@ class TargetSensor(Base):
             "comfort_temperature": o.get(CONF_COMFORT, 21),
             "eco_temperature": o.get(CONF_ECO, 17),
             "vacation_temperature": o.get(CONF_VACATION_TEMP, 16),
-            "vacation": self.coordinator.vacation or bool((self.coordinator.data or {}).get("school_holidays_active", False)),
+            "vacation": self.coordinator.vacation,
             "manual_vacation": self.coordinator.vacation,
             "school_holidays_enabled": o.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False),
             "school_holidays_state": o.get(CONF_SCHOOL_HOLIDAYS_STATE),
             "school_holidays_active": bool((self.coordinator.data or {}).get("school_holidays_active", False)),
+            "holiday_schedule": self.coordinator.holiday_schedule(),
             "school_holidays_source": "https://schulferiendaten.de/",
             "schedule_status": self.coordinator.status,
             "manual_override": bool((self.coordinator.data or {}).get("manual_override", False)),

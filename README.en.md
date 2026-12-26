@@ -92,7 +92,7 @@ For voice control, you can expose the virtual climate entity through the Home As
 
 ## Automatic school holidays
 
-In each room's settings, you can enable **Automatic school holidays** and select one of the 16 German federal states. During a published school-holiday period, that room automatically uses its configured vacation temperature. After the holiday period ends, the regular weekly schedule resumes. Manual vacation mode remains available as a separate option.
+In each room's settings, you can enable **Automatic school holidays** and select one of the 16 German federal states. During a published school-holiday period, that room automatically follows its separate holiday schedule, which you can edit in the room settings. Manual vacation mode remains separate and continues to use the vacation temperature. After the holiday period ends, the regular weekly schedule resumes.
 
 Holiday dates are retrieved from the public JSON API provided by [schulferiendaten.de](https://schulferiendaten.de/). The data is cached in the room entry options and restored after a Home Assistant restart. Room Heating normally requests updated data at most once per day. After a request error, it waits at least six hours before retrying. Cached valid dates remain available during a temporary API outage. A cache belonging to a different selected federal state is not reused.
 
@@ -129,4 +129,3 @@ You do not need to remove and re-add the integration or rooms for a normal updat
 HACS detects the latest published GitHub version from its release tag, for example `v1.0.5`. Changing the version in the integration's manifest alone does not publish a HACS update.
 
 The [custom usage license](LICENSE) permits private, non-commercial use of the unmodified original version. Modifications, use of modified versions, and redistribution outside GitHub repository and fork features are not permitted. GitHub forks remain subject to GitHub's Terms of Service.
-

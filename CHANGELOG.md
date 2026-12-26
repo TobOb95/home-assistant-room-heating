@@ -8,6 +8,7 @@
 - Optionale Überwachung ausgewählter TRVZB-Temperaturquellen und eines TRV-Batteriesensors; Warnung bei höchstens 20 % Batteriestand.
 - Virtuelles Raumthermostat pro Raum für temporäre Sollwertänderungen über Home Assistant oder kompatible Sprachsteuerungen.
 - Automatische Schulferien je Raum mit Bundesland-Auswahl, lokalem Cache und sicherem Verhalten bei API-Ausfällen.
+- Automatische Schulferien aktivieren jetzt einen separat bearbeitbaren Ferien-Heizplan; der manuelle Urlaubsmodus bleibt unabhängig.
 - Konfigurierbare Aktionsfolgen für Home-Assistant-Benachrichtigungen, mobile Push-Nachrichten und Alexa-Ansagen.
 - Laufzeit- und Integrationsprüfungen in der CI ergänzt.
 
@@ -46,4 +47,3 @@
 - Stellt eine Dashboard-Karte zum Anzeigen und Bearbeiten von Wochenplänen bereit.
 - Unterstützt mehrere Heizphasen pro Wochentag mit unabhängiger Freigabe.
 - Ergänzt Komfort-, Eco- und Urlaubstemperaturen sowie einen Urlaubsmodus.
-

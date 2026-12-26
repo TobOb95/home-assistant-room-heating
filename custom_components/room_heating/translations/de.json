@@ -27,7 +27,7 @@
     "step": {
       "init": {
         "title": "Room Heating Einstellungen",
-        "description": "Thermostat, Temperaturen und Wochenplan bearbeiten.",
+        "description": "Thermostat, Temperaturen, normalen Wochenplan und Ferienplan bearbeiten.",
         "data": {
           "climate_entity": "Thermostat (Climate-Entität)",
           "battery_entity": "TRV-Batteriesensor (optional)",
@@ -45,6 +45,13 @@
           "day_4": "Freitag",
           "day_5": "Samstag",
           "day_6": "Sonntag",
+          "holiday_day_0": "Ferienplan Montag",
+          "holiday_day_1": "Ferienplan Dienstag",
+          "holiday_day_2": "Ferienplan Mittwoch",
+          "holiday_day_3": "Ferienplan Donnerstag",
+          "holiday_day_4": "Ferienplan Freitag",
+          "holiday_day_5": "Ferienplan Samstag",
+          "holiday_day_6": "Ferienplan Sonntag",
           "school_holidays_enabled": "Automatische Schulferien berücksichtigen (optional)",
           "school_holidays_state": "Bundesland für Schulferien"
         }

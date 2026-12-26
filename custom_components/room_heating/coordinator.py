@@ -16,6 +16,7 @@ from .const import (
     CONF_CLIMATE,
     CONF_ECO,
     CONF_SCHEDULE,
+    CONF_HOLIDAY_SCHEDULE,
     CONF_TRV_SENSOR_SELECTORS,
     CONF_NOTIFY_HA_ACTION,
     CONF_NOTIFY_MOBILE_ACTION,
@@ -25,6 +26,7 @@ from .const import (
     CONF_SCHOOL_HOLIDAYS_ENABLED,
     CONF_SCHOOL_HOLIDAYS_STATE,
     DEFAULT_SCHEDULE,
+    DEFAULT_HOLIDAY_SCHEDULE,
 )
 from .validation import validate_schedule
 from .validation import (
@@ -41,7 +43,6 @@ from .validation import (
     restore_school_holiday_cache,
     validate_school_holidays,
     school_holiday_refresh_due,
-    vacation_mode_active,
     target_needs_update,
     clamp_target_temperature,
     restore_deviation_state,
@@ -139,6 +140,22 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             _LOGGER.error("Invalid schedule stored for %s; using default", self.entry.entry_id)
             return DEFAULT_SCHEDULE
 
+    def holiday_schedule(self):
+        schedule = self.opts.get(
+            CONF_HOLIDAY_SCHEDULE,
+            self.opts.get(CONF_SCHEDULE, DEFAULT_HOLIDAY_SCHEDULE),
+        )
+        if isinstance(schedule, str):
+            try:
+                schedule = json.loads(schedule)
+            except (ValueError, TypeError):
+                schedule = DEFAULT_HOLIDAY_SCHEDULE
+        try:
+            return validate_schedule(schedule)
+        except (ValueError, TypeError, KeyError):
+            _LOGGER.error("Invalid holiday schedule stored for %s; using default", self.entry.entry_id)
+            return DEFAULT_HOLIDAY_SCHEDULE
+
     def target_temperature(self, now=None):
         now = now or dt_util.now()
         options = self.opts
@@ -146,8 +163,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self.schedule(),
             now,
             options.get(CONF_ECO, 17),
-            vacation_mode_active(self.vacation, self._school_holidays_active),
+            self.vacation,
             options.get(CONF_VACATION_TEMP, 16),
+            self._school_holidays_active,
+            self.holiday_schedule(),
         )
 
     def _target_context(self, now=None):
@@ -158,8 +177,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             self.schedule(),
             now,
             options.get(CONF_ECO, 17),
-            vacation_mode_active(self.vacation, self._school_holidays_active),
+            self.vacation,
             options.get(CONF_VACATION_TEMP, 16),
+            self._school_holidays_active,
+            self.holiday_schedule(),
         )
 
     async def _async_refresh_school_holidays(self, now):
@@ -519,4 +540,3 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
         self.vacation = enabled
         await self.async_update()
-

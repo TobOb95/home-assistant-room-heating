@@ -49,6 +49,11 @@ async def test_new_coordinator_restores_school_holiday_cache_without_refetch(has
         "vacation": False,
         "school_holidays_enabled": True,
         "school_holidays_state": "SL",
+        "holiday_schedule": {
+            str(datetime(2026, 12, 24).weekday()): [
+                {"start": "09:00", "end": "13:00", "temperature": 19}
+            ]
+        },
         "_school_holidays_cache": [
             {"bundesland": "SL", "start": "2026-12-20", "ende": "2026-12-28"}
         ],
@@ -82,4 +87,4 @@ async def test_new_coordinator_restores_school_holiday_cache_without_refetch(has
     assert coordinator.vacation is False
     assert coordinator.target_temperature(
         datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)
-    )[0] == 16.0
+    ) == (19.0, "holiday_comfort")

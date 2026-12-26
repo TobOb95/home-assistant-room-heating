@@ -32,6 +32,32 @@ def make_entry(options=None):
     )
 
 
+def test_automatic_holiday_uses_room_holiday_schedule(hass):
+    entry = make_entry({
+        "schedule": {"2": [{"start": "06:00", "end": "22:00", "temperature": 21}]},
+        "holiday_schedule": {"2": [{"start": "09:00", "end": "12:00", "temperature": 19}]},
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator._school_holidays_active = True
+
+    target, status = coordinator.target_temperature(datetime(2026, 12, 23, 10, 0))
+
+    assert (target, status) == (19.0, "holiday_comfort")
+
+
+def test_manual_vacation_still_uses_vacation_temperature_during_school_holidays(hass):
+    entry = make_entry({
+        "vacation": True,
+        "holiday_schedule": {"2": [{"start": "09:00", "end": "12:00", "temperature": 19}]},
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator._school_holidays_active = True
+
+    target, status = coordinator.target_temperature(datetime(2026, 12, 23, 10, 0))
+
+    assert (target, status) == (16.0, "vacation")
+
+
 @pytest.mark.asyncio
 async def test_unavailable_thermostat_sets_unavailable_status(hass):
     """An unavailable source thermostat is reported without calling its service."""
@@ -817,4 +843,3 @@ async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypa
     assert coordinator.data["diagnostic_warning"] is True
     assert len(notifications) == 2
     assert "TRV" in notifications[-1]["message"]
-

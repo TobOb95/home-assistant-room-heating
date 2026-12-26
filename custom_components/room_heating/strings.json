@@ -27,7 +27,7 @@
     "step": {
       "init": {
         "title": "Room Heating settings",
-        "description": "Edit the thermostat, temperatures, and weekly schedule.",
+        "description": "Edit the thermostat, temperatures, regular weekly schedule, and school holiday schedule.",
         "data": {
           "climate_entity": "Thermostat climate entity",
           "battery_entity": "TRV battery sensor (optional)",
@@ -45,6 +45,13 @@
           "day_4": "Friday",
           "day_5": "Saturday",
           "day_6": "Sunday",
+          "holiday_day_0": "Holiday plan Monday",
+          "holiday_day_1": "Holiday plan Tuesday",
+          "holiday_day_2": "Holiday plan Wednesday",
+          "holiday_day_3": "Holiday plan Thursday",
+          "holiday_day_4": "Holiday plan Friday",
+          "holiday_day_5": "Holiday plan Saturday",
+          "holiday_day_6": "Holiday plan Sunday",
           "school_holidays_enabled": "Enable automatic school holidays (optional)",
           "school_holidays_state": "Federal state for school holidays"
         }
