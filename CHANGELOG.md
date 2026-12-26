@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.6-beta.3 (HACS-Testversion)
+
+- Ferienplan-Zeitfelder aus den Raumeinstellungen entfernt; der Ferienplan wird über den Planwähler in der Karte bearbeitet. Gespeicherte Zeitpläne bleiben erhalten.
+- Alexa-Sprachbenachrichtigung aus der Einrichtungs- und Optionsoberfläche ausgeblendet. Gespeicherte Aktionen und die interne Verarbeitung bleiben erhalten.
+- TRVZB-Temperaturquellen in der Dokumentation als optionale Zustandsüberwachung erklärt.
+
 ## 1.0.6-beta.2 (HACS-Testversion)
 
 - Automatische Schulferien und Bundesland können bereits beim Anlegen eines Raums festgelegt werden.

@@ -8,7 +8,7 @@
 
 Room Heating adds weekly heating schedules and a dashboard card to Home Assistant. It works with existing Home Assistant climate entities, including Better Thermostat. Room Heating sends the scheduled target temperature to the selected climate entity and also creates one virtual climate entity per room. The virtual entity represents the Room Heating target and allows external setpoint changes, for example through a compatible voice assistant.
 
-**Current test version: 1.0.6-beta.2** · [View all releases](https://github.com/TobOb95/home-assistant-room-heating/releases)
+**Current test version: 1.0.6-beta.3** · [View all releases](https://github.com/TobOb95/home-assistant-room-heating/releases)
 
 ## Features
 
@@ -84,6 +84,8 @@ The diagnostic is exposed as a sensor and a warning binary sensor. Room temperat
 
 Optionally, select a battery-classified sensor for the radiator valve. Room Heating displays a warning when the reported battery level is 20% or lower. Zigbee2MQTT may report battery values with a delay, so this value is an indication and not necessarily a live measurement.
 
+If you use a Zigbee2MQTT TRVZB with an external temperature source, select the TRVZB's **Temperature sensor** `select` entity under **Monitor TRVZB external temperature source selector**. Room Heating monitors its state and warns if the external source fails (`remote_source_offline`), falls back to the internal sensor (`local_temperature`), or the selector becomes unavailable. This field does not select a room temperature sensor or change the source. The external temperature must be sent to the TRVZB separately. Select this entity only when an external source is expected; otherwise leave the field empty. Do not select unrelated entities such as **Screen orientation** or **Source 1 temperature state**.
+
 ## Virtual room thermostat and Alexa
 
 In addition to the selected physical climate entity, Room Heating creates a virtual climate entity for each room. Temperature changes sent to this virtual entity become temporary Room Heating targets and remain active until the next change of the active schedule period. The selected physical thermostat remains the device that controls the heating; the virtual entity does not replace it.
@@ -92,7 +94,7 @@ For voice control, you can expose the virtual climate entity through the Home As
 
 ## Automatic school holidays
 
-In each room's settings, you can enable **Automatic school holidays** and select one of the 16 German federal states. During a published school-holiday period, that room automatically follows its separate holiday schedule, which you can edit in the room settings. Manual vacation mode remains separate and continues to use the vacation temperature. After the holiday period ends, the regular weekly schedule resumes.
+In each room's settings, you can enable **Automatic school holidays** and select one of the 16 German federal states. During a published school-holiday period, that room automatically follows its separate holiday schedule, which you can edit with the **Holiday plan (automatic school holidays)** selector on the card. Manual vacation mode remains separate and continues to use the vacation temperature. After the holiday period ends, the regular weekly schedule resumes.
 
 Holiday dates are retrieved from the public JSON API provided by [schulferiendaten.de](https://schulferiendaten.de/). The data is cached in the room entry options and restored after a Home Assistant restart. Room Heating normally requests updated data at most once per day. After a request error, it waits at least six hours before retrying. Cached valid dates remain available during a temporary API outage. A cache belonging to a different selected federal state is not reused.
 
@@ -102,7 +104,7 @@ The API currently provides published dates for 2025 through 2030. Dates that hav
 
 ## Notifications
 
-During setup and in each room's settings, you can configure optional action sequences for Home Assistant notifications, mobile push messages, and Alexa announcements. Use the action editor to select the services or devices available in your installation. Unconfigured channels remain disabled. Templates receive the notification variables provided by the integration. Alexa announcements require a suitable Alexa Media Player service or action. Check each action sequence in Home Assistant after configuring it.
+During setup and in each room's settings, you can configure action sequences for Home Assistant notifications and mobile push messages. Use the action editor to select the services or devices available in your installation. Unconfigured channels remain disabled. Templates receive the notification variables provided by the integration. Alexa speech notifications are currently hidden from the UI; any previously saved actions are retained.
 
 ## Schedules and temperatures
 

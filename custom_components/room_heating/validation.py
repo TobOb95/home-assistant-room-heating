@@ -26,7 +26,10 @@ def build_options_payload(user_input, current, parsed_schedule, parsed_holiday_s
         "trv_temperature_sensor_selectors": user_input.get("trv_temperature_sensor_selectors", []),
         "notify_ha_action": user_input.get("notify_ha_action", []),
         "notify_mobile_action": user_input.get("notify_mobile_action", []),
-        "notify_alexa_action": user_input.get("notify_alexa_action", []),
+        # Keep older saved actions even while the Alexa selector is hidden.
+        "notify_alexa_action": current.get(
+            "notify_alexa_action", user_input.get("notify_alexa_action", [])
+        ),
         "comfort_temperature": float(user_input["comfort_temperature"]),
         "eco_temperature": float(user_input["eco_temperature"]),
         "vacation_temperature": float(user_input["vacation_temperature"]),

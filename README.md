@@ -8,7 +8,7 @@
 
 Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und einer Dashboard-Karte. Du kannst vorhandene Thermostate aus Home Assistant verwenden, zum Beispiel Climate-Entitäten von Better Thermostat. Room Heating steuert das ausgewählte vorhandene Thermostat und stellt zusätzlich eine virtuelle Klima-Entität pro Raum bereit. Diese repräsentiert den Room-Heating-Sollwert und ermöglicht externe Sollwertänderungen, beispielsweise über eine kompatible Sprachsteuerung.
 
-**Aktuelle Testversion: 1.0.6-beta.2** · [Alle Releases ansehen](https://github.com/TobOb95/home-assistant-room-heating/releases)
+**Aktuelle Testversion: 1.0.6-beta.3** · [Alle Releases ansehen](https://github.com/TobOb95/home-assistant-room-heating/releases)
 
 ## Was die Integration bietet
 
@@ -78,6 +78,8 @@ In den Room-Heating-Einstellungen kannst du jede Climate-Entität in Home Assist
 
 Optional kannst du in den Einstellungen einen als Batterie-Sensor klassifizierten Batteriestand-Sensor des TRV auswählen. Bei höchstens 20 % wird eine Warnung angezeigt. Zigbee2MQTT kann Batteriewerte verzögert melden; der Wert ist deshalb eine Orientierung und nicht zwingend eine Live-Messung.
 
+Wenn du ein Zigbee2MQTT-TRVZB verwendest und es eine externe Temperaturquelle nutzen soll, kannst du unter **TRVZB-Auswahl externer Temperaturquelle überwachen** die `select`-Entität **Temperature sensor** des TRVZB auswählen. Room Heating überwacht deren Zustand und meldet eine ausgefallene externe Quelle (`remote_source_offline`), den Rückfall auf die interne Messung (`local_temperature`) oder einen nicht verfügbaren Auswahlstatus. Das Feld wählt keinen Raumtemperatursensor aus und ändert die Quelle nicht. Die externe Temperatur muss separat an das TRVZB übermittelt werden. Wähle die Entität nur aus, wenn eine externe Quelle erwartet wird; andernfalls lass das Feld leer. Andere `select`-Entitäten wie **Screen orientation** oder **Source 1 temperature state** gehören nicht hierher.
+
 ## Virtuelles Raumthermostat und Alexa
 
 Room Heating stellt zusätzlich zur ausgewählten Geräte-Climate-Entität eine eigene Klima-Entität pro Raum bereit. Temperaturänderungen an dieser virtuellen Entität werden als temporärer Sollwert an Room Heating übergeben und gelten bis zum nächsten Wechsel der aktiven Zeitplanphase. Das physische Thermostat bleibt die ausgewählte Climate-Entität; die virtuelle Entität ersetzt es nicht.
@@ -86,7 +88,7 @@ Für die Sprachsteuerung kann die virtuelle Klima-Entität über die Home-Assist
 
 ## Automatische Schulferien
 
-In den Einstellungen jedes Raums kannst du **Automatische Schulferien berücksichtigen** aktivieren und eines der 16 deutschen Bundesländer auswählen. Während eines gemeldeten Schulferienzeitraums verwendet dieser Raum automatisch seinen separaten Ferien-Heizplan. Den Ferienplan bearbeitest du in den Room-Heating-Einstellungen; er ist unabhängig vom normalen Wochenplan. Der manuelle Urlaubsmodus bleibt separat und verwendet weiterhin die Urlaubstemperatur. Nach dem letzten Ferientag kehrt Room Heating zum normalen Wochenplan zurück.
+In den Einstellungen jedes Raums kannst du **Automatische Schulferien berücksichtigen** aktivieren und eines der 16 deutschen Bundesländer auswählen. Während eines gemeldeten Schulferienzeitraums verwendet dieser Raum automatisch seinen separaten Ferien-Heizplan. Den Ferienplan bearbeitest du mit dem Planwähler **Ferienplan (automatische Schulferien)** auf der Karte. Er ist unabhängig vom normalen Wochenplan. Der manuelle Urlaubsmodus bleibt separat und verwendet weiterhin die Urlaubstemperatur. Nach dem letzten Ferientag kehrt Room Heating zum normalen Wochenplan zurück.
 
 Die Ferien werden über die öffentliche JSON-API von [schulferiendaten.de](https://schulferiendaten.de/) abgerufen und während der Laufzeit zwischengespeichert. Room Heating fragt die Daten höchstens einmal täglich ab; nach einem Abruffehler wird frühestens nach sechs Stunden erneut versucht. Der Zwischenspeicher wird in den Optionen des Raumeintrags gespeichert und nach einem Home-Assistant-Neustart wiederhergestellt. Stimmen gespeicherter Bundesland-Code und aktuelle Auswahl nicht überein, wird der alte Cache nicht verwendet. Bei einem vorübergehenden API-Ausfall bleiben zuvor gespeicherte gültige Ferientermine nutzbar. Während derselben Laufzeit wird nach einem Abruffehler frühestens nach sechs Stunden erneut versucht. Ein ungültiger oder nicht zeitzonenbezogener Abrufzeitpunkt erzwingt einen neuen Abruf, ohne die validierten Ferientermine vorschnell zu verwerfen. Die API deckt veröffentlichte Termine für 2025 bis 2030 ab; noch nicht festgelegte Ferien sind nicht enthalten. Einzelne bewegliche Ferientage einer Schule können fehlen.
 
@@ -94,7 +96,7 @@ Die Ferien werden über die öffentliche JSON-API von [schulferiendaten.de](http
 
 ## Benachrichtigungen
 
-In der Einrichtung und in den Raumeinstellungen kannst du optionale Aktionsfolgen für Home-Assistant-Benachrichtigungen, mobile Push-Nachrichten und Alexa-Ansagen konfigurieren. Verwende den Aktionseditor, um die in deiner Installation verfügbaren Dienste oder Geräte auszuwählen. Nicht konfigurierte Kanäle bleiben deaktiviert. Die Vorlagen erhalten die im Integrationscode bereitgestellten Benachrichtigungsvariablen. Alexa-Ansagen benötigen einen passenden Alexa-Media-Player-Dienst oder eine entsprechende Aktion. Prüfe jede Aktionsfolge nach der Einrichtung in Home Assistant.
+In der Einrichtung und in den Raumeinstellungen kannst du Aktionsfolgen für Home-Assistant-Benachrichtigungen und mobile Push-Nachrichten konfigurieren. Verwende den Aktionseditor, um die in deiner Installation verfügbaren Dienste oder Geräte auszuwählen. Nicht konfigurierte Kanäle bleiben deaktiviert. Die Vorlagen erhalten die im Integrationscode bereitgestellten Benachrichtigungsvariablen. Alexa-Sprachbenachrichtigungen sind derzeit in der Oberfläche ausgeblendet; eventuell bereits gespeicherte Aktionen bleiben erhalten.
 
 ## Zeitplan und Temperaturen
 
