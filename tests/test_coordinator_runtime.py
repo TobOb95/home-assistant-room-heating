@@ -843,4 +843,4 @@ async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypa
     await coordinator.async_update(now=now)
     assert coordinator.data["diagnostic_warning"] is True
     assert len(notifications) == 2
-    assert "TRV" in notifications[-1]["message"]
+    assert "TRV" in notifications[-1][0]["message"]
