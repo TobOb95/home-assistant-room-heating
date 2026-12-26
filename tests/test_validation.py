@@ -261,14 +261,17 @@ class OptionsPayloadTests(unittest.TestCase):
     def test_options_payload_stores_holiday_plan_separately(self):
         regular = {"0": [{"start": "06:00", "end": "08:00", "temperature": 21}]}
         holidays = {"0": [{"start": "09:00", "end": "11:00", "temperature": 19}]}
+        alexa_action = [{"action": "notify.alexa_media"}]
         payload = build_options_payload(
             {"climate_entity": "climate.living_room", "comfort_temperature": 21,
              "eco_temperature": 17, "vacation_temperature": 16},
-            {"schedule": regular}, regular, holidays,
+            {"schedule": regular, "holiday_schedule": holidays,
+             "notify_alexa_action": alexa_action}, regular,
         )
 
         self.assertEqual(payload["schedule"], regular)
         self.assertEqual(payload["holiday_schedule"], holidays)
+        self.assertEqual(payload["notify_alexa_action"], alexa_action)
 
 
 class ValidateScheduleTests(unittest.TestCase):
@@ -998,3 +1001,4 @@ class OptionsUpdatePreservationTests(unittest.TestCase):
         self.assertEqual(second_room["_school_holidays_cache"], [])
         self.assertEqual(first_room["school_holidays_state"], "SL")
         self.assertEqual(second_room["school_holidays_state"], "BY")
+
