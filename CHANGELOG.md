@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.6-beta.4 (HACS-Testversion)
+
+- Home-Assistant-, Push- und Alexa-Benachrichtigungsaktionen erhalten ihre Vorlagenvariablen und den Ausführungskontext jetzt korrekt. Dadurch werden konfigurierte Aktionen bei Beginn einer Heizungswarnung ausgeführt.
+- Regressionstest für Variablen und Kontext der Benachrichtigungsaktionen ergänzt.
+
 ## 1.0.6-beta.3 (HACS-Testversion)
 
 - Ferienplan-Zeitfelder aus den Raumeinstellungen entfernt; der Ferienplan wird über den Planwähler in der Karte bearbeitet. Gespeicherte Zeitpläne bleiben erhalten.
