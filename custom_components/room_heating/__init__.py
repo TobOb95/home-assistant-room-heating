@@ -15,14 +15,15 @@ from .const import (
     CONF_ECO,
     CONF_ROOM,
     CONF_SCHEDULE,
+    CONF_HOLIDAY_SCHEDULE,
     CONF_VACATION,
     CONF_VACATION_TEMP,
     DOMAIN,
 )
 from .coordinator import RoomHeatingCoordinator
-from .validation import validate_schedule
+from .validation import clamp_target_temperature, validate_schedule
 
-PLATFORMS = ["sensor", "switch"]
+PLATFORMS = ["sensor", "switch", "binary_sensor", "climate"]
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -45,6 +46,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
         try:
             schedule = validate_schedule(call.data["schedule"])
+            holiday_schedule = (
+                validate_schedule(call.data[CONF_HOLIDAY_SCHEDULE])
+                if CONF_HOLIDAY_SCHEDULE in call.data else None
+            )
         except (ValueError, TypeError, KeyError) as err:
             raise vol.Invalid(f"Invalid heating schedule: {err}") from err
 
@@ -52,6 +57,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             **coordinator.entry.options,
             CONF_SCHEDULE: schedule,
         }
+        if holiday_schedule is not None:
+            options[CONF_HOLIDAY_SCHEDULE] = holiday_schedule
 
         coordinator.update_options(options)
 
@@ -82,6 +89,10 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             return
         try:
             schedule = validate_schedule(call.data["schedule"])
+            holiday_schedule = (
+                validate_schedule(call.data[CONF_HOLIDAY_SCHEDULE])
+                if CONF_HOLIDAY_SCHEDULE in call.data else None
+            )
         except (ValueError, TypeError, KeyError) as err:
             raise vol.Invalid(f"Invalid heating schedule: {err}") from err
         options = {
@@ -91,6 +102,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             CONF_ECO: call.data["eco_temperature"],
             CONF_VACATION_TEMP: call.data["vacation_temperature"],
         }
+        if holiday_schedule is not None:
+            options[CONF_HOLIDAY_SCHEDULE] = holiday_schedule
         coordinator.update_options(options)
         await coordinator.async_update()
 
@@ -105,12 +118,17 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         if climate_state is None or climate_state.state in ("unknown", "unavailable"):
             raise vol.Invalid("The selected thermostat is unavailable")
 
-        temperature = float(call.data["temperature"])
-        minimum = float(climate_state.attributes.get("min_temp", 5))
-        maximum = float(climate_state.attributes.get("max_temp", 30))
-        if not minimum <= temperature <= maximum:
+        try:
+            temperature, limited = clamp_target_temperature(
+                call.data["temperature"],
+                climate_state.attributes.get("min_temp"),
+                climate_state.attributes.get("max_temp"),
+            )
+        except (TypeError, ValueError) as err:
+            raise vol.Invalid("Temperature must be a finite number") from err
+        if limited:
             raise vol.Invalid(
-                f"Temperature must be between {minimum:g} and {maximum:g}"
+                "Temperature is outside the selected thermostat's supported range"
             )
 
         await coordinator.async_set_manual_temperature(temperature)
@@ -120,17 +138,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         if coordinator is None:
             return
 
-        enabled = bool(call.data["enabled"])
-
-        options = {
-            **coordinator.entry.options,
-            CONF_VACATION: enabled,
-        }
-
-        coordinator.update_options(options)
-
-        coordinator.vacation = enabled
-        await coordinator.async_update()
+        await coordinator.async_set_vacation(call.data["enabled"])
 
     hass.services.async_register(
         DOMAIN,
@@ -139,6 +147,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         schema=vol.Schema({
             vol.Required("entry_id"): str,
             vol.Required("schedule"): vol.Any(dict, str),
+            vol.Optional(CONF_HOLIDAY_SCHEDULE): vol.Any(dict, str),
         }),
     )
 
@@ -164,6 +173,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         schema=vol.Schema({
             vol.Required("entry_id"): str,
             vol.Required("schedule"): vol.Any(dict, str),
+            vol.Optional(CONF_HOLIDAY_SCHEDULE): vol.Any(dict, str),
             vol.Required("comfort_temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required("eco_temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required("vacation_temperature"): vol.All(vol.Coerce(float), vol.Range(min=5, max=25)),
@@ -238,6 +248,10 @@ async def async_unload_entry(
         PLATFORMS,
     )
 
-    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    # Keep the coordinator registered if a platform could not be unloaded.
+    # Removing it on a failed unload would leave the still-loaded entities
+    # without their backing coordinator for subsequent service calls.
+    if unload_ok:
+        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
 
     return unload_ok

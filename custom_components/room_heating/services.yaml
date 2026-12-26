@@ -1,0 +1,134 @@
+set_schedule:
+  name: Set schedule
+  description: Replace the weekly heating schedule for a room.
+  fields:
+    entry_id:
+      name: Room entry
+      description: Config entry ID of the room to update.
+      required: true
+      selector:
+        text:
+    schedule:
+      name: Weekly schedule
+      description: Schedule mapping for weekdays 0 through 6.
+      required: true
+      selector:
+        object:
+
+set_temperatures:
+  name: Set temperatures
+  description: Update comfort, eco, and optional vacation temperatures.
+  fields:
+    entry_id:
+      name: Room entry
+      description: Config entry ID of the room to update.
+      required: true
+      selector:
+        text:
+    comfort_temperature:
+      name: Comfort temperature
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+    eco_temperature:
+      name: Eco temperature
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+    vacation_temperature:
+      name: Vacation temperature
+      required: false
+      selector:
+        number:
+          min: 5
+          max: 25
+          step: 0.5
+          unit_of_measurement: °C
+
+set_settings:
+  name: Set room settings
+  description: Update the weekly schedule and all room temperature presets.
+  fields:
+    entry_id:
+      name: Room entry
+      description: Config entry ID of the room to update.
+      required: true
+      selector:
+        text:
+    schedule:
+      name: Weekly schedule
+      required: true
+      selector:
+        object:
+    comfort_temperature:
+      name: Comfort temperature
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+    eco_temperature:
+      name: Eco temperature
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+    vacation_temperature:
+      name: Vacation temperature
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 25
+          step: 0.5
+          unit_of_measurement: °C
+
+set_manual_temperature:
+  name: Set manual temperature
+  description: Set a temporary room target until the next schedule slot.
+  fields:
+    entry_id:
+      name: Room entry
+      description: Config entry ID of the room to update.
+      required: true
+      selector:
+        text:
+    temperature:
+      name: Target temperature
+      required: true
+      selector:
+        number:
+          min: 5
+          max: 30
+          step: 0.5
+          unit_of_measurement: °C
+
+set_vacation:
+  name: Set vacation mode
+  description: Enable or disable vacation mode for a room.
+  fields:
+    entry_id:
+      name: Room entry
+      description: Config entry ID of the room to update.
+      required: true
+      selector:
+        text:
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:
+

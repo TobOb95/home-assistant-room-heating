@@ -2,7 +2,56 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+import math
+from datetime import datetime, timedelta
+
+
+def validate_room_name(value):
+    """Normalize a room name and reject blank or excessively long names."""
+    if not isinstance(value, str):
+        raise ValueError("room name must be text")
+    name = value.strip()
+    if not name:
+        raise ValueError("room name cannot be blank")
+    if len(name) > 64:
+        raise ValueError("room name must be 64 characters or fewer")
+    return name
+
+
+def build_options_payload(user_input, current, parsed_schedule, parsed_holiday_schedule=None):
+    """Build a complete options payload while preserving independent vacation mode."""
+    return {
+        "climate_entity": user_input["climate_entity"],
+        "battery_entity": user_input.get("battery_entity"),
+        "trv_temperature_sensor_selectors": user_input.get("trv_temperature_sensor_selectors", []),
+        "notify_ha_action": user_input.get("notify_ha_action", []),
+        "notify_mobile_action": user_input.get("notify_mobile_action", []),
+        # Keep older saved actions even while the Alexa selector is hidden.
+        "notify_alexa_action": current.get(
+            "notify_alexa_action", user_input.get("notify_alexa_action", [])
+        ),
+        "comfort_temperature": float(user_input["comfort_temperature"]),
+        "eco_temperature": float(user_input["eco_temperature"]),
+        "vacation_temperature": float(user_input["vacation_temperature"]),
+        "vacation": bool(current.get("vacation", False)),
+        "_deviation_since": current.get("_deviation_since"),
+        "_deviation_direction": current.get("_deviation_direction"),
+        "_deviation_target": current.get("_deviation_target"),
+        "_school_holidays_cache": current.get("_school_holidays_cache", []),
+        "_school_holidays_fetched_at": current.get("_school_holidays_fetched_at"),
+        "_school_holidays_cache_state": current.get("_school_holidays_cache_state"),
+        "school_holidays_enabled": bool(user_input.get("school_holidays_enabled", False)),
+        "school_holidays_state": (
+            user_input.get("school_holidays_state")
+            if user_input.get("school_holidays_enabled") else None
+        ),
+        "schedule": parsed_schedule,
+        "holiday_schedule": (
+            parsed_holiday_schedule
+            if parsed_holiday_schedule is not None
+            else current.get("holiday_schedule", parsed_schedule)
+        ),
+    }
 
 
 def validate_schedule(value):
@@ -70,18 +119,349 @@ def target_for_schedule(
     eco_temperature: float,
     vacation: bool = False,
     vacation_temperature: float = 16,
+    school_holiday: bool = False,
+    holiday_schedule=None,
 ):
     """Resolve the target for the current local date and time."""
     if vacation:
         return float(vacation_temperature), "vacation"
 
-    day_periods = schedule.get(str(now.weekday()), [])
+    is_holiday = school_holiday and holiday_schedule is not None
+    active_schedule = holiday_schedule if is_holiday else schedule
+    day_periods = active_schedule.get(str(now.weekday()), [])
     current_time = now.strftime("%H:%M")
     for period in day_periods:
         if (
             period.get("enabled", True)
             and period["start"] <= current_time < period["end"]
         ):
-            return float(period["temperature"]), "comfort"
+            return float(period["temperature"]), "holiday_comfort" if is_holiday else "comfort"
 
-    return float(eco_temperature), "eco"
+    return float(eco_temperature), "holiday_eco" if is_holiday else "eco"
+
+
+def schedule_context(schedule, now: datetime, eco_temperature: float, vacation: bool = False, vacation_temperature: float = 16, school_holiday: bool = False, holiday_schedule=None):
+    """Identify the active schedule slot, including each distinct eco interval."""
+    if vacation:
+        return ("vacation", float(vacation_temperature))
+
+    is_holiday = school_holiday and holiday_schedule is not None
+    active_schedule = holiday_schedule if is_holiday else schedule
+    periods = [
+        period for period in active_schedule.get(str(now.weekday()), [])
+        if period.get("enabled", True)
+    ]
+    current_time = now.strftime("%H:%M")
+    ended_periods = 0
+    for index, period in enumerate(periods):
+        if period["start"] <= current_time < period["end"]:
+            return (
+                "holiday_comfort" if is_holiday else "comfort", now.weekday(), index, period["start"], period["end"],
+                float(period["temperature"]),
+            )
+        if period["end"] <= current_time:
+            ended_periods += 1
+
+    return ("holiday_eco" if is_holiday else "eco", now.weekday(), ended_periods, float(eco_temperature))
+
+
+def temperature_deviation_diagnostic(deviation, elapsed_minutes):
+    """Describe a sustained temperature deviation in either direction."""
+    if abs(deviation) < 1.5:
+        return "Keine Auffälligkeit", False
+    if elapsed_minutes < 0:
+        return "Aufheizzeit nach Sollwertänderung läuft", False
+    if elapsed_minutes < 15:
+        return f"Temperaturabweichung wird beobachtet: {deviation:+.1f} °C", False
+    if deviation > 0:
+        return (
+            f"Raum deutlich zu warm (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
+            True,
+        )
+    return (
+        f"Solltemperatur wird nicht erreicht (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
+        True,
+    )
+
+
+
+
+def parse_manual_temperature(value):
+    """Parse a finite user-requested temperature."""
+    try:
+        temperature = float(value)
+    except (TypeError, ValueError) as err:
+        raise ValueError("Manual target temperature must be numeric") from err
+    if not math.isfinite(temperature):
+        raise ValueError("Manual target temperature must be finite")
+    return temperature
+
+
+def clamp_target_temperature(target, minimum=None, maximum=None):
+    """Clamp a requested target to any valid finite climate temperature limits."""
+    requested = float(target)
+    if not math.isfinite(requested):
+        raise ValueError("target temperature must be finite")
+
+    try:
+        minimum_value = float(minimum) if minimum is not None else None
+    except (TypeError, ValueError):
+        minimum_value = None
+    try:
+        maximum_value = float(maximum) if maximum is not None else None
+    except (TypeError, ValueError):
+        maximum_value = None
+
+    if minimum_value is not None and not math.isfinite(minimum_value):
+        minimum_value = None
+    if maximum_value is not None and not math.isfinite(maximum_value):
+        maximum_value = None
+    if (
+        minimum_value is not None
+        and maximum_value is not None
+        and minimum_value >= maximum_value
+    ):
+        minimum_value = maximum_value = None
+
+    effective = requested
+    if minimum_value is not None:
+        effective = max(effective, minimum_value)
+    if maximum_value is not None:
+        effective = min(effective, maximum_value)
+    return effective, effective != requested
+
+
+def target_needs_update(last_target, current_target, target, tolerance=0.1):
+    """Avoid re-sending a matching climate target after coordinator startup."""
+    try:
+        target_value = float(target)
+        current_value = float(current_target)
+    except (TypeError, ValueError):
+        return True
+    if not all(math.isfinite(value) for value in (target_value, current_value)):
+        return True
+    if last_target is None:
+        return abs(current_value - target_value) >= tolerance
+    try:
+        last_value = float(last_target)
+    except (TypeError, ValueError):
+        return True
+    if not math.isfinite(last_value):
+        return True
+    return (
+        abs(last_value - target_value) >= tolerance
+        or abs(current_value - target_value) >= tolerance
+    )
+
+
+
+def deviation_observation_needs_reset(started, previous_direction, previous_target, direction, target, tolerance=0.1):
+    """Return whether a new sustained-deviation observation period is needed."""
+    if started is None or previous_direction != direction or previous_target is None:
+        return True
+    try:
+        previous_value = float(previous_target)
+        target_value = float(target)
+    except (TypeError, ValueError):
+        return True
+    if not math.isfinite(previous_value) or not math.isfinite(target_value):
+        return True
+    return abs(previous_value - target_value) >= tolerance
+
+
+def restore_deviation_state(options):
+    """Restore a persisted deviation timer, rejecting incomplete or invalid data."""
+    try:
+        started = datetime.fromisoformat(options.get("_deviation_since", ""))
+        direction = options.get("_deviation_direction")
+        target = float(options.get("_deviation_target"))
+    except (TypeError, ValueError):
+        return None, None, None
+    if started.tzinfo is None or started.utcoffset() is None:
+        return None, None, None
+    if direction not in ("warm", "cold") or not math.isfinite(target):
+        return None, None, None
+    return started, direction, target
+
+
+def deviation_state_payload(started, direction, target):
+    """Return serializable option values for the active deviation timer."""
+    if (
+        started is None
+        or started.tzinfo is None
+        or started.utcoffset() is None
+        or direction not in ("warm", "cold")
+        or target is None
+    ):
+        return {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None}
+    target_value = float(target)
+    if not math.isfinite(target_value):
+        return {"_deviation_since": None, "_deviation_direction": None, "_deviation_target": None}
+    return {"_deviation_since": started.isoformat(), "_deviation_direction": direction, "_deviation_target": target_value}
+
+def diagnostic_warning_started(previous_warning, warning):
+    """Return whether a diagnostic warning has just transitioned to active."""
+    return bool(warning and not previous_warning)
+
+
+async def run_notification_channels(channels, runner, on_error):
+    """Run each configured notification channel independently."""
+    for label, sequence in channels:
+        if not sequence:
+            continue
+        try:
+            await runner(label, sequence)
+        except Exception as err:
+            on_error(label, err)
+
+
+def trv_temperature_source_warnings(sources):
+    """Return warnings for selected TRVZB temperature-source entities."""
+    warnings = []
+    for source in sources:
+        state = source.get("state")
+        name = source.get("name") or source.get("entity_id") or "Unbekanntes TRV"
+        if state in ("remote_source_offline", "local_temperature"):
+            warnings.append(
+                f"TRV-Temperaturquelle gestört: {name} ({state})"
+            )
+        elif state in ("unknown", "unavailable", None):
+            warnings.append(
+                f"TRV-Temperaturquellen-Status nicht verfügbar: {name}"
+            )
+    return warnings
+
+
+def parse_room_temperature(value):
+    """Return a finite room temperature or None for invalid sensor data."""
+    try:
+        temperature = float(value)
+    except (TypeError, ValueError):
+        return None
+    return temperature if math.isfinite(temperature) else None
+
+
+def battery_sensor_warning(entity_id, state):
+    """Report a selected battery sensor that is unavailable or invalid."""
+    if not entity_id:
+        return None
+    if state in (None, "unknown", "unavailable"):
+        return f"Batteriesensor nicht verfügbar: {entity_id}"
+    try:
+        level = float(state)
+    except (TypeError, ValueError):
+        return f"Ungültiger Batteriewert: {entity_id}"
+    if not math.isfinite(level) or not 0 <= level <= 100:
+        return f"Ungültiger Batteriewert: {entity_id}"
+    return None
+
+
+def validate_school_holidays(payload, state_code):
+    """Keep only well-formed holiday periods for the selected federal state."""
+    if not isinstance(payload, list):
+        raise ValueError("School holiday response must be a list")
+
+    valid = []
+    for holiday in payload:
+        if not isinstance(holiday, dict):
+            continue
+        if holiday.get("bundesland") != state_code.upper():
+            continue
+        try:
+            start = datetime.strptime(holiday["start"], "%Y-%m-%d").date()
+            end = datetime.strptime(holiday["ende"], "%Y-%m-%d").date()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if end < start:
+            continue
+        valid.append({"start": start.isoformat(), "ende": end.isoformat()})
+    if payload and not valid:
+        raise ValueError("No valid school holiday periods for selected state")
+    return valid
+
+
+
+def restore_school_holiday_cache(options, selected_state):
+    """Restore only validated holiday data belonging to the currently selected state.
+
+    A malformed or timezone-naive fetch timestamp invalidates freshness, not the
+    holiday dates themselves: valid dates remain usable while a refresh is forced.
+    """
+    state_code = options.get("_school_holidays_cache_state")
+    if not selected_state or state_code != selected_state:
+        return [], None, None
+
+    try:
+        holidays = validate_school_holidays(
+            options.get("_school_holidays_cache", []), selected_state
+        )
+    except (TypeError, ValueError):
+        return [], None, None
+
+    fetched_at = options.get("_school_holidays_fetched_at")
+    try:
+        last_fetch = datetime.fromisoformat(fetched_at) if fetched_at else None
+    except (TypeError, ValueError):
+        last_fetch = None
+
+    if last_fetch is not None and (
+        last_fetch.tzinfo is None or last_fetch.utcoffset() is None
+    ):
+        last_fetch = None
+
+    return holidays, last_fetch, state_code
+
+
+def school_holiday_cache_payload(holidays, state_code):
+    """Add the selected state marker required to validate persisted holiday data."""
+    if not state_code:
+        return []
+    return [
+        {"bundesland": state_code.upper(), **holiday}
+        for holiday in holidays
+        if isinstance(holiday, dict)
+    ]
+
+
+def school_holiday_active(holidays, current_date):
+    """Return whether current_date falls within any valid inclusive holiday period."""
+    for holiday in holidays:
+        if not isinstance(holiday, dict):
+            continue
+        try:
+            start = datetime.strptime(holiday["start"], "%Y-%m-%d").date()
+            end = datetime.strptime(holiday["ende"], "%Y-%m-%d").date()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if start <= current_date <= end:
+            return True
+    return False
+
+
+def thermostat_availability_diagnostic(state, heating_blocked_by=None):
+    """Return a warning for an unavailable thermostat or an active heating block."""
+    if state in (None, "unknown", "unavailable"):
+        return "Thermostat nicht verfügbar", True
+    if heating_blocked_by:
+        return f"Heizung blockiert: {heating_blocked_by}", True
+    return None, False
+
+
+def school_holiday_refresh_due(last_fetch, now, last_error=False):
+    """Return whether cached school-holiday data should be refreshed."""
+    if last_fetch is None:
+        return True
+    if not isinstance(last_fetch, datetime) or not isinstance(now, datetime):
+        return True
+    if (
+        last_fetch.tzinfo is None
+        or last_fetch.utcoffset() is None
+        or now.tzinfo is None
+        or now.utcoffset() is None
+    ):
+        return True
+    interval = timedelta(hours=6 if last_error else 24)
+    try:
+        return now - last_fetch >= interval
+    except (TypeError, ValueError):
+        return True
