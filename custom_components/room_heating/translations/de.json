@@ -8,7 +8,7 @@
           "room_name": "Raumname",
           "climate_entity": "Thermostat (Climate-Entität)",
           "battery_entity": "TRV-Batteriesensor (optional)",
-          "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
+          "trv_temperature_sensor_selectors": "TRVZB-Auswahl externer Temperaturquelle überwachen (optional, mehrere möglich)",
           "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
           "notify_mobile_action": "Smartphone-Push (optional)",
           "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
@@ -34,7 +34,7 @@
         "data": {
           "climate_entity": "Thermostat (Climate-Entität)",
           "battery_entity": "TRV-Batteriesensor (optional)",
-          "trv_temperature_sensor_selectors": "TRVZB-Temperaturquellen (optional, mehrere möglich)",
+          "trv_temperature_sensor_selectors": "TRVZB-Auswahl externer Temperaturquelle überwachen (optional, mehrere möglich)",
           "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
           "notify_mobile_action": "Smartphone-Push (optional)",
           "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
@@ -66,3 +66,4 @@
     }
   }
 }
+
