@@ -8,7 +8,7 @@
 
 Room Heating adds weekly heating schedules and a dashboard card to Home Assistant. It works with existing Home Assistant climate entities, including Better Thermostat. Room Heating sends the scheduled target temperature to the selected climate entity and also creates one virtual climate entity per room. The virtual entity represents the Room Heating target and allows external setpoint changes, for example through a compatible voice assistant.
 
-**Current version: 1.0.5** · [View all releases](https://github.com/TobOb95/home-assistant-room-heating/releases)
+**Current test version: 1.0.6-beta.1** · [View all releases](https://github.com/TobOb95/home-assistant-room-heating/releases)
 
 ## Features
 

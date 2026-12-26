@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.6-beta.1 (HACS-Testversion)
+
+- Schulferien verwenden je Raum einen separat bearbeitbaren Ferien-Heizplan. Der manuelle Urlaubsmodus bleibt unabhängig.
+
 - Raumdiagnosen: Isttemperatur, Soll-Ist-Abweichung und Warnstatus; anhaltende Abweichungen ab 1,5 °C nach 15 Minuten in beide Richtungen.
 - Nach einer Sollwertänderung erhält die Diagnose 15 Minuten Aufheizzeit; erst danach beginnt die 15-minütige Prüfung auf eine anhaltende Abweichung.
 - Zusätzliche Diagnosen für Better Thermostat, einschließlich Nichterreichbarkeit und gemeldeter Heizsperren.
