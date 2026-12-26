@@ -8,7 +8,7 @@
           "room_name": "Room name",
           "climate_entity": "Thermostat climate entity",
           "battery_entity": "TRV battery sensor (optional)",
-          "trv_temperature_sensor_selectors": "TRVZB temperature source selectors (optional, multiple allowed)",
+          "trv_temperature_sensor_selectors": "Monitor TRVZB external temperature source selector (optional, multiple allowed)",
           "notify_ha_action": "Home Assistant notification actions (optional)",
           "notify_mobile_action": "Mobile push notification actions (optional)",
           "notify_alexa_action": "Alexa announcement actions (optional)",
@@ -34,7 +34,7 @@
         "data": {
           "climate_entity": "Thermostat climate entity",
           "battery_entity": "TRV battery sensor (optional)",
-          "trv_temperature_sensor_selectors": "TRVZB temperature source selectors (optional, multiple allowed)",
+          "trv_temperature_sensor_selectors": "Monitor TRVZB external temperature source selector (optional, multiple allowed)",
           "notify_ha_action": "Home Assistant notification actions (optional)",
           "notify_mobile_action": "Mobile push notification actions (optional)",
           "notify_alexa_action": "Alexa announcement actions (optional)",
@@ -66,3 +66,4 @@
     }
   }
 }
+
