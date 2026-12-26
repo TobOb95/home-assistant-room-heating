@@ -90,11 +90,12 @@ def test_all_seven_schedule_days_remain_in_options_schema():
         assert _key_for(schema, f"day_{day}") in schema.schema
 
 
-def test_all_seven_holiday_schedule_days_are_editable():
+def test_holiday_schedule_fields_are_hidden_from_options_flow():
     schema = _schema()
+    fields = {getattr(key, "schema", key) for key in schema.schema}
 
     for day in DAY_NAMES:
-        assert _key_for(schema, f"holiday_day_{day}") in schema.schema
+        assert f"holiday_day_{day}" not in fields
 
 
 def test_notification_action_selectors_preserve_each_channel_independently():
@@ -106,6 +107,10 @@ def test_notification_action_selectors_preserve_each_channel_independently():
     schema = _schema(configured)
 
     for field, actions in configured.items():
+        if field == CONF_NOTIFY_ALEXA_ACTION:
+            assert all(getattr(key, "schema", key) != field for key in schema.schema)
+            continue
         key = _key_for(schema, field)
         assert isinstance(schema.schema[key], selector.ActionSelector)
         assert _default(key) == actions
+
