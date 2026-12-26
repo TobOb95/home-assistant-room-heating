@@ -7,6 +7,7 @@ import voluptuous as vol
 
 from custom_components.room_heating.config_flow import (
     DAY_NAMES,
+    RoomHeatingConfigFlow,
     RoomHeatingOptionsFlow,
 )
 from custom_components.room_heating.const import (
@@ -26,6 +27,10 @@ def _schema(current=None):
         current or {},
         DEFAULT_SCHEDULE,
     )
+
+
+def _creation_schema():
+    return RoomHeatingConfigFlow._user_schema()
 
 
 def _key_for(schema, field):
@@ -63,6 +68,19 @@ def test_school_holidays_are_disabled_by_default():
     enabled_key = _key_for(schema, CONF_SCHOOL_HOLIDAYS_ENABLED)
 
     assert _default(enabled_key) is False
+
+
+def test_new_room_can_enable_school_holidays_and_select_a_state():
+    schema = _creation_schema()
+    enabled_key = _key_for(schema, CONF_SCHOOL_HOLIDAYS_ENABLED)
+    state_key = _key_for(schema, CONF_SCHOOL_HOLIDAYS_STATE)
+
+    assert _default(enabled_key) is False
+    state_selector = schema.schema[state_key]
+    assert isinstance(state_selector, selector.SelectSelector)
+    assert {
+        option["value"] for option in state_selector.config["options"]
+    } == set(SCHOOL_HOLIDAY_STATES)
 
 
 def test_all_seven_schedule_days_remain_in_options_schema():

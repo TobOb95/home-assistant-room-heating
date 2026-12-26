@@ -8,7 +8,7 @@
 
 Room Heating ergänzt Home Assistant um eine Integration mit Wochenplänen und einer Dashboard-Karte. Du kannst vorhandene Thermostate aus Home Assistant verwenden, zum Beispiel Climate-Entitäten von Better Thermostat. Room Heating steuert das ausgewählte vorhandene Thermostat und stellt zusätzlich eine virtuelle Klima-Entität pro Raum bereit. Diese repräsentiert den Room-Heating-Sollwert und ermöglicht externe Sollwertänderungen, beispielsweise über eine kompatible Sprachsteuerung.
 
-**Aktuelle Testversion: 1.0.6-beta.1** · [Alle Releases ansehen](https://github.com/TobOb95/home-assistant-room-heating/releases)
+**Aktuelle Testversion: 1.0.6-beta.2** · [Alle Releases ansehen](https://github.com/TobOb95/home-assistant-room-heating/releases)
 
 ## Was die Integration bietet
 
@@ -43,7 +43,7 @@ Room Heating ist ein öffentliches GitHub-Repository. Es ist derzeit nicht Teil 
 4. Öffne Room Heating in HACS und wähle **Herunterladen**.
 5. Starte Home Assistant neu.
 6. Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen**, suche nach **Room Heating** und wähle die Integration aus.
-7. Vergib einen Raumnamen, wähle das passende Thermostat und lege Komfort- und Eco-Temperatur fest.
+7. Vergib einen Raumnamen, wähle das passende Thermostat und lege Komfort- und Eco-Temperatur fest. Optional kannst du automatische Schulferien aktivieren und dein Bundesland auswählen.
 
 Wiederhole die Einrichtung für jeden Raum, den du verwalten möchtest. Wähle dabei jeweils die Climate-Entität, die diesen Raum steuert.
 

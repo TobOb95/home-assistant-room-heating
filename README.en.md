@@ -8,7 +8,7 @@
 
 Room Heating adds weekly heating schedules and a dashboard card to Home Assistant. It works with existing Home Assistant climate entities, including Better Thermostat. Room Heating sends the scheduled target temperature to the selected climate entity and also creates one virtual climate entity per room. The virtual entity represents the Room Heating target and allows external setpoint changes, for example through a compatible voice assistant.
 
-**Current test version: 1.0.6-beta.1** · [View all releases](https://github.com/TobOb95/home-assistant-room-heating/releases)
+**Current test version: 1.0.6-beta.2** · [View all releases](https://github.com/TobOb95/home-assistant-room-heating/releases)
 
 ## Features
 
@@ -45,7 +45,7 @@ Room Heating is hosted in a public GitHub repository and is not currently part o
 4. Open Room Heating in HACS and select **Download**.
 5. Restart Home Assistant.
 6. Go to **Settings → Devices & services → Add integration**, search for **Room Heating**, and select it.
-7. Enter a room name, select the climate entity for that room, and set the Comfort and Eco temperatures.
+7. Enter a room name, select the climate entity for that room, and set the Comfort and Eco temperatures. You can optionally enable automatic school holidays and select your federal state.
 
 Repeat the setup for every room you want to manage. Select the climate entity that controls that particular room.
 

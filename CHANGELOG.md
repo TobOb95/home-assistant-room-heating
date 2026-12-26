@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.6-beta.2 (HACS-Testversion)
+
+- Automatische Schulferien und Bundesland können bereits beim Anlegen eines Raums festgelegt werden.
+- Die Schulferienerkennung bleibt standardmäßig deaktiviert; bei Aktivierung ist ein Bundesland erforderlich.
+- Der Ferienplan startet mit dem Standard-Wochenplan und bleibt in der Karte separat bearbeitbar.
+
 ## 1.0.6-beta.1 (HACS-Testversion)
 
 - Schulferien verwenden je Raum einen separat bearbeitbaren Ferien-Heizplan. Der manuelle Urlaubsmodus bleibt unabhängig.

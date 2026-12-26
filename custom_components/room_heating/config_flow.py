@@ -76,6 +76,12 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_room_name"
             if not errors and not user_input[CONF_CLIMATE].startswith("climate."):
                 errors["base"] = "invalid_climate"
+            if (
+                not errors
+                and user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED)
+                and not user_input.get(CONF_SCHOOL_HOLIDAYS_STATE)
+            ):
+                errors["base"] = "school_holidays_state_required"
             if not errors:
                 await self.async_set_unique_id(
                     room_name.lower() + "_" + user_input[CONF_CLIMATE]
@@ -83,10 +89,29 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=room_name,
-                    data={**user_input, "room_name": room_name, CONF_SCHEDULE: DEFAULT_SCHEDULE, CONF_HOLIDAY_SCHEDULE: DEFAULT_HOLIDAY_SCHEDULE},
+                    data={
+                        **user_input,
+                        "room_name": room_name,
+                        CONF_SCHEDULE: DEFAULT_SCHEDULE,
+                        CONF_HOLIDAY_SCHEDULE: DEFAULT_HOLIDAY_SCHEDULE,
+                        CONF_SCHOOL_HOLIDAYS_ENABLED: bool(
+                            user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED, False)
+                        ),
+                        CONF_SCHOOL_HOLIDAYS_STATE: (
+                            user_input.get(CONF_SCHOOL_HOLIDAYS_STATE)
+                            if user_input.get(CONF_SCHOOL_HOLIDAYS_ENABLED)
+                            else None
+                        ),
+                    },
                 )
 
-        schema = vol.Schema({
+        return self.async_show_form(
+            step_id="user", data_schema=self._user_schema(), errors=errors
+        )
+
+    @staticmethod
+    def _user_schema():
+        return vol.Schema({
             vol.Required("room_name"): str,
             vol.Required(CONF_CLIMATE): _climate_selector(),
             vol.Optional(CONF_BATTERY): _battery_sensor_selector(),
@@ -96,8 +121,14 @@ class RoomHeatingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Optional(CONF_NOTIFY_ALEXA_ACTION): selector.ActionSelector(),
             vol.Required(CONF_COMFORT, default=21.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
             vol.Required(CONF_ECO, default=17.0): vol.All(vol.Coerce(float), vol.Range(min=5, max=30)),
+            vol.Optional(CONF_SCHOOL_HOLIDAYS_ENABLED, default=False): bool,
+            vol.Optional(CONF_SCHOOL_HOLIDAYS_STATE): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[{"value": code, "label": name} for code, name in SCHOOL_HOLIDAY_STATES.items()],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
         })
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     @staticmethod
     def async_get_options_flow(config_entry):

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Set up Room Heating",
-        "description": "Choose a room and its Home Assistant climate entity.",
+        "description": "Choose a room and its Home Assistant climate entity. Automatic school holidays can also be enabled here.",
         "data": {
           "room_name": "Room name",
           "climate_entity": "Thermostat climate entity",
@@ -13,14 +13,17 @@
           "notify_mobile_action": "Mobile push notification actions (optional)",
           "notify_alexa_action": "Alexa announcement actions (optional)",
           "comfort_temperature": "Comfort temperature",
-          "eco_temperature": "Eco temperature"
+          "eco_temperature": "Eco temperature",
+          "school_holidays_enabled": "Enable automatic school holidays (optional)",
+          "school_holidays_state": "Federal state for school holidays"
         }
       }
     },
     "error": {
       "invalid_schedule": "The weekly schedule is invalid.",
       "invalid_climate": "Please select a climate entity.",
-      "invalid_room_name": "Enter a room name of 1 to 64 characters."
+      "invalid_room_name": "Enter a room name of 1 to 64 characters.",
+      "school_holidays_state_required": "Select a federal state when automatic school holidays are enabled."
     }
   },
   "options": {
