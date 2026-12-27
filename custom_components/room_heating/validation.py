@@ -304,6 +304,150 @@ def diagnostic_warning_started(previous_warning, warning):
     return bool(warning and not previous_warning)
 
 
+def diagnostic_has_actionable_error(diagnostic):
+    """Return whether a diagnostic should trigger a mobile push notification."""
+    actual_error_prefixes = (
+        "Thermostat nicht verfügbar",
+        "TRV-Temperaturquelle gestört:",
+        "TRV-Temperaturquellen-Status nicht verfügbar:",
+        "TRV-Batterie niedrig:",
+        "Batteriesensor nicht verfügbar:",
+        "Ungültiger Batteriewert:",
+        "Gewünschte Solltemperatur ",
+        "Raum deutlich zu warm",
+        "Solltemperatur wird nicht erreicht",
+        "Raumtemperatur des ausgewählten Thermostats nicht verfügbar",
+        "Unplausibler Raumtemperaturwert",
+    )
+    for detail in str(diagnostic or "").split(";"):
+        detail = detail.strip()
+        if detail.startswith(actual_error_prefixes):
+            return True
+        if detail.startswith("Thermostat ") and "konnte nicht korrekt aktualisiert werden:" in detail:
+            return True
+    return False
+
+
+def format_diagnostic_notification(room_name, diagnostic):
+    """Build a readable notification while keeping the diagnostic sensor concise."""
+    room_name = str(room_name or "Raum").strip() or "Raum"
+    details = [part.strip() for part in str(diagnostic or "").split(";") if part.strip()]
+    messages = []
+
+    for detail in details:
+        match = re.search(
+            r"Soll-Ist-Abweichung: ([+-]?\d+(?:\.\d+)?) °C\): Ist "
+            r"([+-]?\d+(?:\.\d+)?) °C, Soll ([+-]?\d+(?:\.\d+)?) °C$",
+            detail,
+        )
+        if match and detail.startswith("Raum deutlich zu warm"):
+            difference, current, target = (
+                float(value.replace("+", "")) for value in match.groups()
+            )
+            messages.append(
+                f"Der Raum ist weiterhin {_format_degrees(difference)} wärmer als eingestellt "
+                f"(Ist {_format_degrees(current)}, Soll {_format_degrees(target)}). Prüfe, ob das "
+                "Thermostat und das Heizventil korrekt reagieren."
+            )
+            continue
+        if match and detail.startswith("Solltemperatur wird nicht erreicht"):
+            difference, current, target = (
+                float(value.replace("+", "")) for value in match.groups()
+            )
+            messages.append(
+                f"Die Heizung erreicht den Sollwert noch nicht. Die Temperatur liegt "
+                f"{_format_degrees(abs(difference))} darunter (Ist {_format_degrees(current)}, "
+                f"Soll {_format_degrees(target)}). Prüfe Thermostat und Heizventil."
+            )
+            continue
+
+        if detail == "Thermostat nicht verfügbar":
+            messages.append(
+                "Das Thermostat ist in Home Assistant gerade nicht erreichbar. "
+                "Prüfe Verbindung und Stromversorgung."
+            )
+        elif detail.startswith("Heizung blockiert: "):
+            blocker = detail.partition(": ")[2]
+            translated = {
+                "window": "ein geöffnetes Fenster",
+                "open_window": "ein geöffnetes Fenster",
+                "door": "eine geöffnete Tür",
+                "open_door": "eine geöffnete Tür",
+            }.get(blocker.lower())
+            if translated:
+                messages.append(f"Die Heizung ist wegen {translated} pausiert.")
+            else:
+                messages.append(
+                    f"Die Heizung ist laut Thermostat blockiert (Status: {blocker})."
+                )
+        elif detail.startswith("TRV-Temperaturquelle gestört: "):
+            source = detail.partition(": ")[2]
+            if "(remote_source_offline)" in source:
+                source = source.replace("(remote_source_offline)", "").strip()
+                messages.append(
+                    f"Die externe Temperaturquelle für {source} ist nicht erreichbar. "
+                    "Prüfe Sensor und Verbindung."
+                )
+            elif "(local_temperature)" in source:
+                source = source.replace("(local_temperature)", "").strip()
+                messages.append(
+                    f"{source} verwendet gerade wieder seine interne Temperaturmessung. "
+                    "Prüfe die externe Temperaturquelle."
+                )
+            else:
+                messages.append(f"Die TRVZB-Temperaturquelle ist gestört: {source}.")
+        elif detail.startswith("TRV-Temperaturquellen-Status nicht verfügbar: "):
+            source = detail.partition(": ")[2]
+            messages.append(
+                f"Der Status der TRVZB-Temperaturquelle {source} ist nicht verfügbar. "
+                "Prüfe die Entität in Home Assistant."
+            )
+        elif detail.startswith("TRV-Batterie niedrig: "):
+            messages.append(
+                f"Die Batterie des Heizkörperthermostats ist niedrig "
+                f"({detail.partition(': ')[2]}). Bitte bald wechseln."
+            )
+        elif detail.startswith("Batteriesensor nicht verfügbar: "):
+            messages.append(
+                f"Der ausgewählte Batteriesensor ({detail.partition(': ')[2]}) "
+                "liefert gerade keinen Wert. Prüfe die Entität in Home Assistant."
+            )
+        elif detail.startswith("Ungültiger Batteriewert: "):
+            messages.append(
+                f"Der Batteriesensor ({detail.partition(': ')[2]}) liefert einen "
+                "ungültigen Wert. Prüfe die Entität in Home Assistant."
+            )
+        elif detail.startswith("Gewünschte Solltemperatur "):
+            messages.append(
+                f"{detail}. Prüfe den eingestellten Temperaturbereich des Thermostats."
+            )
+        elif detail.startswith("Thermostat ") and "konnte nicht korrekt aktualisiert werden:" in detail:
+            messages.append(
+                "Room Heating konnte das Thermostat nicht aktualisieren. "
+                f"Technischer Hinweis: {detail.partition('konnte nicht korrekt aktualisiert werden: ')[2]}"
+            )
+        elif "Raumtemperatur" in detail and "nicht verfügbar" in detail.lower():
+            messages.append(
+                "Das Thermostat liefert gerade keine gültige Raumtemperatur. "
+                "Prüfe den Temperatursensor und die Thermostatverbindung."
+            )
+        elif "Raumtemperaturwert" in detail:
+            messages.append(
+                "Der gemeldete Raumtemperaturwert ist unplausibel. Prüfe den "
+                "Temperatursensor des Thermostats."
+            )
+        else:
+            messages.append(f"Heizungsdiagnose: {detail}")
+
+    title = f"Heizungswarnung – {room_name}"
+    body = f"⚠️ {title}\n\n" + "\n\n".join(f"• {message}" for message in messages)
+    return title, body
+
+
+def _format_degrees(value):
+    """Format a temperature in German notation."""
+    return f"{value:.1f}".replace(".", ",") + " °C"
+
 async def run_notification_channels(channels, runner, on_error):
     """Run each configured notification channel independently."""
     for label, sequence in channels:

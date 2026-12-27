@@ -96,7 +96,7 @@ Die Ferien werden über die öffentliche JSON-API von [schulferiendaten.de](http
 
 ## Benachrichtigungen
 
-In der Einrichtung und in den Raumeinstellungen kannst du Aktionsfolgen für Home-Assistant-Benachrichtigungen und mobile Push-Nachrichten konfigurieren. Verwende den Aktionseditor, um die in deiner Installation verfügbaren Dienste oder Geräte auszuwählen. Nicht konfigurierte Kanäle bleiben deaktiviert. Die Vorlagen erhalten die im Integrationscode bereitgestellten Benachrichtigungsvariablen. Alexa-Sprachbenachrichtigungen sind derzeit in der Oberfläche ausgeblendet; eventuell bereits gespeicherte Aktionen bleiben erhalten.
+In der Einrichtung und in den Raumeinstellungen kannst du Aktionsfolgen für Home-Assistant-Benachrichtigungen und mobile Push-Nachrichten konfigurieren. Verwende den Aktionseditor, um die in deiner Installation verfügbaren Dienste oder Geräte auszuwählen. Nicht konfigurierte Kanäle bleiben deaktiviert. `{{ message }}` enthält eine lesbare, raumbezogene Meldung; `{{ diagnostic }}` behält den technischen Diagnosezustand. `{{ notification_title }}` stellt einen passenden Titel bereit. Ein mobiler Push wird nur bei einem bestätigten Fehler ausgelöst, etwa bei anhaltender Temperaturabweichung, nicht erreichbarem Thermostat oder ausgefallenem Sensor. Eine aktive Fenstersperre bleibt als Diagnose und Home-Assistant-Meldung sichtbar, löst allein aber keinen mobilen Push aus. Alexa-Sprachbenachrichtigungen sind derzeit in der Oberfläche ausgeblendet; eventuell bereits gespeicherte Aktionen bleiben erhalten.
 
 ## Zeitplan und Temperaturen
 

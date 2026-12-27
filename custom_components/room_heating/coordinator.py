@@ -52,6 +52,8 @@ from .validation import (
     deviation_observation_needs_reset,
     parse_room_temperature,
     parse_manual_temperature,
+    diagnostic_has_actionable_error,
+    format_diagnostic_notification,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -250,11 +252,19 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
         variables = {
             "room_name": self.entry.data.get("room_name", self.entry.title),
+            "notification_title": None,
             "message": message,
             "diagnostic": message,
             "current_temperature": current_temperature,
             "target_temperature": target,
         }
+        notification_title, notification_message = format_diagnostic_notification(
+            variables["room_name"], message
+        )
+        variables["notification_title"] = notification_title
+        variables["message"] = notification_message
+        actual_error = diagnostic_has_actionable_error(message)
+        variables["is_actual_error"] = actual_error
 
         async def run_channel(label, sequence):
             # The action selector stores raw dictionaries. Apply Home Assistant's
@@ -279,11 +289,12 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 exc_info=(type(err), err, err.__traceback__),
             )
 
-        channels = (
+        channels = [
             ("Home Assistant", self.opts.get(CONF_NOTIFY_HA_ACTION) or []),
-            ("mobile", self.opts.get(CONF_NOTIFY_MOBILE_ACTION) or []),
-            ("Alexa", self.opts.get(CONF_NOTIFY_ALEXA_ACTION) or []),
-        )
+        ]
+        if actual_error:
+            channels.append(("mobile", self.opts.get(CONF_NOTIFY_MOBILE_ACTION) or []))
+        channels.append(("Alexa", self.opts.get(CONF_NOTIFY_ALEXA_ACTION) or []))
         await run_notification_channels(channels, run_channel, log_channel_error)
 
     async def async_update(self, now=None):

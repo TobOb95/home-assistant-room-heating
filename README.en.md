@@ -104,7 +104,7 @@ The API currently provides published dates for 2025 through 2030. Dates that hav
 
 ## Notifications
 
-During setup and in each room's settings, you can configure action sequences for Home Assistant notifications and mobile push messages. Use the action editor to select the services or devices available in your installation. Unconfigured channels remain disabled. Templates receive the notification variables provided by the integration. Alexa speech notifications are currently hidden from the UI; any previously saved actions are retained.
+During setup and in each room's settings, you can configure action sequences for Home Assistant notifications and mobile push messages. Use the action editor to select the services or devices available in your installation. Unconfigured channels remain disabled. `{{ message }}` contains a readable room-specific notification, while `{{ diagnostic }}` retains the technical diagnostic state. `{{ notification_title }}` provides a matching title. Mobile push is sent only for confirmed problems, such as a sustained temperature deviation, an unreachable thermostat, or a failed sensor. A heating block caused by an open window remains visible as a diagnostic and Home Assistant notification, but does not trigger a mobile push by itself. Alexa speech notifications are currently hidden from the UI; any previously saved actions are retained.
 
 ## Schedules and temperatures
 
