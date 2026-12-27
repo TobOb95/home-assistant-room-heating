@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.6-beta.7 (HACS-Testversion)
+
+- Benachrichtigungen enthalten verständliche, raumbezogene Texte; der technische Diagnosewert bleibt als Vorlage verfügbar.
+- Smartphone-Push wird nur bei bestätigten Fehlern ausgelöst. Eine Fenstersperre allein bleibt eine Diagnose und Home-Assistant-Meldung.
+- Ein neu auftretender Fehler wird auch dann per Push gemeldet, wenn bereits eine andere Warnung aktiv ist.
+
 ## 1.0.6-beta.6 (HACS-Testversion)
 
 - Benachrichtigungsaktionen werden zuerst durch das Home-Assistant-Scriptschema verarbeitet. Dadurch werden Vorlagen in den gespeicherten Aktionsdaten vor der Ausführung korrekt ausgewertet.
