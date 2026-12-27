@@ -1,0 +1,2 @@
+# Match the user's Home Assistant Core 2026.12.3 runtime.
+pytest-homeassistant==2026.12.3

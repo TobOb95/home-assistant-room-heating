@@ -139,6 +139,8 @@ class RoomHeatingSchedulerCard extends HTMLElement {
 
     this._config = {};
     this._schedule = {};
+    this._holidaySchedule = {};
+    this._editingPlan = "regular";
     this._dirty = false;
     this._hass = null;
     this._groupOpenState = [false, false];
@@ -195,6 +197,10 @@ class RoomHeatingSchedulerCard extends HTMLElement {
       .replaceAll('"', "&quot;");
   }
 
+  _activeSchedule() {
+    return this._editingPlan === "holiday" ? this._holidaySchedule : this._schedule;
+  }
+
   render() {
     const openGroups = [...this.shadowRoot.querySelectorAll("details.day-group")]
       .map((group) => group.open);
@@ -237,6 +243,9 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     if (!this._dirty) {
       this._schedule = this._cloneSchedule(
         state.attributes?.schedule
+      );
+      this._holidaySchedule = this._cloneSchedule(
+        state.attributes?.holiday_schedule
       );
     }
 
@@ -297,7 +306,9 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     const profileLabels = {
       comfort: "Komfortphase",
       eco: "Eco-Zeit",
-      vacation: "Urlaubsmodus aktiv",
+      holiday_comfort: "Ferienplan · Komfortphase",
+      holiday_eco: "Ferienplan · Eco-Zeit",
+      vacation: "Manueller Urlaubsmodus aktiv",
       unavailable: "Thermostat nicht verfügbar",
       error: "Fehler bei der Sollwertübergabe",
       unknown: "Zeitplanstatus unbekannt",
@@ -408,13 +419,22 @@ class RoomHeatingSchedulerCard extends HTMLElement {
 
         </div>
 
+        <label class="plan-selector">
+          Heizplan bearbeiten
+          <select id="plan-mode">
+            <option value="regular" ${this._editingPlan === "regular" ? "selected" : ""}>Normaler Wochenplan</option>
+            <option value="holiday" ${this._editingPlan === "holiday" ? "selected" : ""}>Ferienplan (automatische Schulferien)</option>
+          </select>
+        </label>
+
         <div class="days">
     `;
 
     const groupSummary = (indices, label) => {
-      const first = this._schedule[String(indices[0])] || [];
+      const activeSchedule = this._activeSchedule();
+      const first = activeSchedule[String(indices[0])] || [];
       const allMatch = indices.every((index) =>
-        JSON.stringify(this._schedule[String(index)] || []) === JSON.stringify(first)
+        JSON.stringify(activeSchedule[String(index)] || []) === JSON.stringify(first)
       );
       const enabled = first.filter((period) => period.enabled !== false);
       const preview = allMatch && enabled.length
@@ -447,7 +467,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
           </div>
       `;
 
-      const periods = this._schedule[String(idx)] || [];
+      const periods = this._activeSchedule()[String(idx)] || [];
 
       periods.forEach((period, index) => {
         html += `
@@ -561,6 +581,8 @@ class RoomHeatingSchedulerCard extends HTMLElement {
         .schedule-status { color:var(--primary-color); font-size:12px; font-weight:600; padding:4px 8px; border-radius:999px; background:color-mix(in srgb, var(--primary-color) 12%, transparent); }
         .window-status { color:var(--success-color, #2e7d32); font-size:12px; font-weight:600; padding:4px 8px; border-radius:999px; background:color-mix(in srgb, var(--success-color, #2e7d32) 12%, transparent); }
         .window-status.open { color:var(--error-color, #c62828); background:color-mix(in srgb, var(--error-color, #c62828) 14%, transparent); }
+        .plan-selector { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 16px; color:var(--secondary-text-color); font-size:12px; }
+        .plan-selector select { min-width:220px; padding:7px 9px; color:var(--primary-text-color); background:var(--card-background-color); border:1px solid var(--divider-color); border-radius:6px; }
         .day-group { border-bottom:1px solid var(--divider-color); }
         .day-group > summary { display:flex; align-items:center; gap:12px; padding:14px 10px; cursor:pointer; font-weight:600; list-style:none; }
         .day-group > summary::-webkit-details-marker { display:none; }
@@ -709,6 +731,14 @@ class RoomHeatingSchedulerCard extends HTMLElement {
   }
 
   _bind() {
+    const planMode = this.shadowRoot.getElementById("plan-mode");
+    if (planMode) {
+      planMode.onchange = () => {
+        this._editingPlan = planMode.value;
+        this.render();
+      };
+    }
+
     /*
      * + Phase
      */
@@ -718,11 +748,12 @@ class RoomHeatingSchedulerCard extends HTMLElement {
         button.onclick = () => {
           const day = button.dataset.day;
 
-          if (!this._schedule[day]) {
-            this._schedule[day] = [];
+          const schedule = this._activeSchedule();
+          if (!schedule[day]) {
+            schedule[day] = [];
           }
 
-          this._schedule[day].push({
+          schedule[day].push({
             start: "17:00",
             end: "22:00",
             temperature: 21,
@@ -745,11 +776,12 @@ class RoomHeatingSchedulerCard extends HTMLElement {
           const day = button.dataset.day;
           const index = Number(button.dataset.i);
 
-          if (!this._schedule[day]) {
+          const schedule = this._activeSchedule();
+          if (!schedule[day]) {
             return;
           }
 
-          this._schedule[day].splice(index, 1);
+          schedule[day].splice(index, 1);
 
           this._dirty = true;
 
@@ -767,11 +799,12 @@ class RoomHeatingSchedulerCard extends HTMLElement {
           const day = input.dataset.day;
           const index = Number(input.dataset.i);
 
-          if (!this._schedule[day]) {
+          const schedule = this._activeSchedule();
+          if (!schedule[day]) {
             return;
           }
 
-          const period = this._schedule[day][index];
+          const period = schedule[day][index];
 
           if (!period) {
             return;
@@ -924,8 +957,9 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     /*
      * Zeitplan validieren
      */
-    for (const day of Object.keys(this._schedule)) {
-      for (const period of this._schedule[day]) {
+    for (const schedule of [this._schedule, this._holidaySchedule]) {
+      for (const day of Object.keys(schedule)) {
+        for (const period of schedule[day]) {
 
         const validStart =
           /^\d{2}:\d{2}$/.test(period.start);
@@ -957,6 +991,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
           );
 
           return;
+        }
         }
       }
     }
@@ -1054,6 +1089,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
         {
           entry_id: entryId,
           schedule: this._schedule,
+          holiday_schedule: this._holidaySchedule,
           comfort_temperature:
             comfortTemperature,
           eco_temperature:

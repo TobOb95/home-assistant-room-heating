@@ -3,26 +3,41 @@
     "step": {
       "user": {
         "title": "Room Heating einrichten",
-        "description": "Wähle einen Raum und den zugehörigen Climate-Thermostat.",
+        "description": "Wähle einen Raum und die zugehörige Climate-Entität. Die Schulferienerkennung kann hier bereits aktiviert werden.",
         "data": {
           "room_name": "Raumname",
-          "climate_entity": "Better-Thermostat-Gerät",
+          "climate_entity": "Thermostat (Climate-Entität)",
+          "battery_entity": "TRV-Batteriesensor (optional)",
+          "trv_temperature_sensor_selectors": "TRVZB-Auswahl externer Temperaturquelle überwachen (optional, mehrere möglich)",
+          "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
+          "notify_mobile_action": "Smartphone-Push (optional)",
+          "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
           "comfort_temperature": "Komforttemperatur",
-          "eco_temperature": "Eco-Temperatur"
+          "eco_temperature": "Eco-Temperatur",
+          "school_holidays_enabled": "Automatische Schulferien berücksichtigen (optional)",
+          "school_holidays_state": "Bundesland für Schulferien"
         }
       }
     },
     "error": {
       "invalid_schedule": "Der Wochenplan ist ungültig.",
-      "invalid_climate": "Bitte eine Climate-Entität auswählen."
+      "invalid_climate": "Bitte eine Climate-Entität auswählen.",
+      "invalid_room_name": "Bitte einen Raumnamen mit 1 bis 64 Zeichen eingeben.",
+      "school_holidays_state_required": "Bitte wähle ein Bundesland aus, wenn die automatische Ferienfunktion aktiviert ist."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Room Heating Einstellungen",
-        "description": "Temperaturen und Wochenplan bearbeiten.",
+        "description": "Thermostat, Temperaturen, normalen Wochenplan und Ferienplan bearbeiten.",
         "data": {
+          "climate_entity": "Thermostat (Climate-Entität)",
+          "battery_entity": "TRV-Batteriesensor (optional)",
+          "trv_temperature_sensor_selectors": "TRVZB-Auswahl externer Temperaturquelle überwachen (optional, mehrere möglich)",
+          "notify_ha_action": "Home-Assistant-Benachrichtigung (optional)",
+          "notify_mobile_action": "Smartphone-Push (optional)",
+          "notify_alexa_action": "Alexa-Sprachausgabe (optional)",
           "comfort_temperature": "Komforttemperatur",
           "eco_temperature": "Eco-Temperatur",
           "vacation_temperature": "Urlaubstemperatur",
@@ -32,12 +47,23 @@
           "day_3": "Donnerstag",
           "day_4": "Freitag",
           "day_5": "Samstag",
-          "day_6": "Sonntag"
+          "day_6": "Sonntag",
+          "holiday_day_0": "Ferienplan Montag",
+          "holiday_day_1": "Ferienplan Dienstag",
+          "holiday_day_2": "Ferienplan Mittwoch",
+          "holiday_day_3": "Ferienplan Donnerstag",
+          "holiday_day_4": "Ferienplan Freitag",
+          "holiday_day_5": "Ferienplan Samstag",
+          "holiday_day_6": "Ferienplan Sonntag",
+          "school_holidays_enabled": "Automatische Schulferien berücksichtigen (optional)",
+          "school_holidays_state": "Bundesland für Schulferien"
         }
       }
     },
     "error": {
-      "invalid_schedule": "Der Wochenplan ist ungültig."
+      "invalid_schedule": "Der Wochenplan ist ungültig.",
+      "school_holidays_state_required": "Bitte wähle ein Bundesland aus, wenn die automatische Ferienfunktion aktiviert ist."
     }
   }
 }
+
