@@ -649,12 +649,12 @@ async def test_notification_channels_are_independent_and_only_run_on_warning_edg
     assert all(call[2] is not None for call in calls)
 
     # A persistent warning does not send duplicate notifications.
-    await coordinator._async_notify_diagnostic(True, "Weiterhin zu warm")
+    await coordinator._async_notify_diagnostic(True, "Raum deutlich zu warm: weiterhin auffällig")
     assert len(calls) == 3
 
     # Recovery rearms the next warning edge.
     await coordinator._async_notify_diagnostic(False, "Keine Auffälligkeit")
-    await coordinator._async_notify_diagnostic(True, "Erneut zu warm")
+    await coordinator._async_notify_diagnostic(True, "Raum deutlich zu warm: erneut auffällig")
     assert len(calls) == 6
 
 
