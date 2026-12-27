@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.6
+
+- Automatische Schulferien mit separat bearbeitbarem Ferienplan je Raum.
+- Raumdiagnosen und Warnungen bei anhaltenden Temperaturabweichungen, nicht erreichbaren Thermostaten sowie Problemen mit TRVZB-Temperaturquellen und Batteriesensoren.
+- Virtuelles Raumthermostat und konfigurierbare Home-Assistant- sowie Smartphone-Push-Benachrichtigungen.
+- Lesbare, raumbezogene Warnmeldungen mit korrekt ausgewerteten Vorlagen.
 
 ## 1.0.6-beta.8 (HACS-Testversion)
 
