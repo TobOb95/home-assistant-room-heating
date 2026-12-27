@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.6-beta.6 (HACS-Testversion)
+
+- Benachrichtigungsaktionen werden zuerst durch das Home-Assistant-Scriptschema verarbeitet. Dadurch werden Vorlagen in den gespeicherten Aktionsdaten vor der Ausführung korrekt ausgewertet.
+- Ursache des Fehlers in Beta 5: Die Aktionen wurden validiert, aber nicht vorher durch das Scriptschema in echte Vorlagen umgewandelt.
+
 ## 1.0.6-beta.5 (HACS-Testversion)
 
 - Benachrichtigungsaktionen werden vor dem Start durch Home Assistant validiert, damit Vorlagen wie `{{ room_name }}` und `{{ message }}` ausgewertet werden.
