@@ -9,7 +9,7 @@ import logging
 from homeassistant.util import dt as dt_util
 from homeassistant.core import Context
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from homeassistant.helpers.script import Script
+from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
@@ -256,9 +256,12 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         }
 
         async def run_channel(label, sequence):
+            validated_sequence = await async_validate_actions_config(
+                self.hass, sequence
+            )
             script = Script(
                 self.hass,
-                sequence,
+                validated_sequence,
                 f"Room Heating {label} notification",
                 "room_heating",
             )
