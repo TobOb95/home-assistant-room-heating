@@ -78,6 +78,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self.status = "unknown"
         (self._deviation_since, self._deviation_direction, self._deviation_target) = restore_deviation_state(entry.options)
         self._last_diagnostic_warning = False
+        self._last_mobile_error = False
         self._school_holidays = []
         self._school_holidays_last_fetch = None
         self._school_holidays_active = False
@@ -244,10 +245,13 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         await self.async_update()
 
     async def _async_notify_diagnostic(self, warning, message, current_temperature=None, target=None):
-        """Run configured notification action sequences once when a warning starts."""
-        notify = diagnostic_warning_started(self._last_diagnostic_warning, warning)
+        """Run configured channels for new warnings and actual mobile-push errors."""
+        notify_warning = diagnostic_warning_started(self._last_diagnostic_warning, warning)
         self._last_diagnostic_warning = bool(warning)
-        if not notify:
+        actual_error = diagnostic_has_actionable_error(message)
+        notify_mobile = diagnostic_warning_started(self._last_mobile_error, actual_error)
+        self._last_mobile_error = actual_error
+        if not notify_warning and not notify_mobile:
             return
 
         variables = {
@@ -266,9 +270,6 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         variables["is_actual_error"] = actual_error
 
         async def run_channel(label, sequence):
-            # The action selector stores raw dictionaries. Apply Home Assistant's
-            # script schema so data strings become templates before execution.
-            sequence = cv.SCRIPT_SCHEMA(sequence)
             validated_sequence = await async_validate_actions_config(
                 self.hass, sequence
             )
