@@ -629,7 +629,13 @@ async def test_notification_channels_are_independent_and_only_run_on_warning_edg
             if action == "test.notify_mobile":
                 raise RuntimeError("mobile channel unavailable")
 
+    async def validate_actions(_hass, sequence):
+        return sequence
+
     monkeypatch.setattr(coordinator_module, "Script", FakeScript)
+    monkeypatch.setattr(
+        coordinator_module, "async_validate_actions_config", validate_actions
+    )
 
     await coordinator._async_notify_diagnostic(
         True, "Raum deutlich zu warm", current_temperature=20, target=18
