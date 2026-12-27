@@ -270,6 +270,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         variables["is_actual_error"] = actual_error
 
         async def run_channel(label, sequence):
+            # ActionSelector stores raw dictionaries. Apply Home Assistant's
+            # script schema so data strings become templates before execution.
+            sequence = cv.SCRIPT_SCHEMA(sequence)
             validated_sequence = await async_validate_actions_config(
                 self.hass, sequence
             )

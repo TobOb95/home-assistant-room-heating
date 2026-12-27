@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.6-beta.8 (HACS-Testversion)
+
+- Benachrichtigungsaktionen werden vor der Prüfung mit dem Home-Assistant-Scriptschema verarbeitet. Dadurch werden Vorlagen in den gespeicherten Aktionsdaten zuverlässig ausgewertet.
+- Regressionstest für Titel und Nachricht mit `{{ room_name }}` und `{{ message }}` ergänzt.
+
 ## 1.0.6-beta.7 (HACS-Testversion)
 
 - Benachrichtigungen enthalten verständliche, raumbezogene Texte; der technische Diagnosewert bleibt als Vorlage verfügbar.

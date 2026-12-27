@@ -658,6 +658,52 @@ async def test_notification_channels_are_independent_and_only_run_on_warning_edg
     assert len(calls) == 6
 
 
+@pytest.mark.asyncio
+async def test_notification_action_templates_are_rendered(hass, monkeypatch):
+    """Action selector strings become renderable HA templates before Script runs."""
+    from homeassistant.helpers.template import Template
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    entry = make_entry({
+        "notify_ha_action": [{
+            "action": "persistent_notification.create",
+            "data": {
+                "message": "{{ message }}",
+                "title": "Room Heating – {{ room_name }}",
+            },
+        }],
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    rendered = []
+
+    class FakeScript:
+        def __init__(self, _hass, sequence, _name, _domain):
+            self.sequence = sequence
+
+        async def async_run(self, variables=None, context=None):
+            data = self.sequence[0]["data"]
+            rendered.append({
+                key: value.async_render(variables, parse_result=False)
+                if isinstance(value, Template) else value
+                for key, value in data.items()
+            })
+
+    async def validate_actions(_hass, sequence):
+        return sequence
+
+    monkeypatch.setattr(coordinator_module, "Script", FakeScript)
+    monkeypatch.setattr(
+        coordinator_module, "async_validate_actions_config", validate_actions
+    )
+
+    await coordinator._async_notify_diagnostic(True, "Raum deutlich zu warm")
+
+    assert rendered
+    assert rendered[0]["title"] == "Room Heating – Test room"
+    assert "Heizungswarnung – Test room" in rendered[0]["message"]
+    assert "{{" not in rendered[0]["message"]
+
+
 
 @pytest.mark.asyncio
 async def test_two_rooms_keep_school_holiday_data_independent(hass, monkeypatch):
