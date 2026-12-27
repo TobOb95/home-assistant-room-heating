@@ -263,7 +263,6 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         )
         variables["notification_title"] = notification_title
         variables["message"] = notification_message
-        actual_error = diagnostic_has_actionable_error(message)
         variables["is_actual_error"] = actual_error
 
         async def run_channel(label, sequence):
@@ -289,12 +288,13 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 exc_info=(type(err), err, err.__traceback__),
             )
 
-        channels = [
-            ("Home Assistant", self.opts.get(CONF_NOTIFY_HA_ACTION) or []),
-        ]
-        if actual_error:
+        channels = []
+        if notify_warning or notify_mobile:
+            channels.append(("Home Assistant", self.opts.get(CONF_NOTIFY_HA_ACTION) or []))
+        if notify_mobile:
             channels.append(("mobile", self.opts.get(CONF_NOTIFY_MOBILE_ACTION) or []))
-        channels.append(("Alexa", self.opts.get(CONF_NOTIFY_ALEXA_ACTION) or []))
+        if notify_warning:
+            channels.append(("Alexa", self.opts.get(CONF_NOTIFY_ALEXA_ACTION) or []))
         await run_notification_channels(channels, run_channel, log_channel_error)
 
     async def async_update(self, now=None):
