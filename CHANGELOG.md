@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.6-beta.5 (HACS-Testversion)
+
+- Benachrichtigungsaktionen werden vor dem Start durch Home Assistant validiert, damit Vorlagen wie `{{ room_name }}` und `{{ message }}` ausgewertet werden.
+- Bestehende Benachrichtigungsvariablen und der Ausführungskontext bleiben für Home-Assistant- und Push-Aktionen verfügbar.
+
 ## 1.0.6-beta.4 (HACS-Testversion)
 
 - Home-Assistant-, Push- und Alexa-Benachrichtigungsaktionen erhalten ihre Vorlagenvariablen und den Ausführungskontext jetzt korrekt. Dadurch werden konfigurierte Aktionen bei Beginn einer Heizungswarnung ausgeführt.
