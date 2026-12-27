@@ -8,6 +8,7 @@ import logging
 
 from homeassistant.util import dt as dt_util
 from homeassistant.core import Context
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.script import Script, async_validate_actions_config
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -256,6 +257,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         }
 
         async def run_channel(label, sequence):
+            # The action selector stores raw dictionaries. Apply Home Assistant's
+            # script schema so data strings become templates before execution.
+            sequence = cv.SCRIPT_SCHEMA(sequence)
             validated_sequence = await async_validate_actions_config(
                 self.hass, sequence
             )
