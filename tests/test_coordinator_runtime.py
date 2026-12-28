@@ -107,15 +107,15 @@ async def test_failed_set_temperature_is_retried_on_next_update(hass):
 
 
 @pytest.mark.parametrize(
-    ("current_temperature", "expected_direction", "expected_warning"),
+    ("current_temperature", "hvac_action", "expected_direction", "expected_warning"),
     [
-        (19.0, "warm", "Raum deutlich zu warm"),
-        (15.0, "cold", "Solltemperatur wird nicht erreicht"),
+        (19.0, "heating", "warm", "Raum deutlich zu warm"),
+        (15.0, None, "cold", "Solltemperatur wird nicht erreicht"),
     ],
 )
 @pytest.mark.asyncio
 async def test_sustained_temperature_deviation_is_reported_after_warmup_and_15_minutes(
-    hass, current_temperature, expected_direction, expected_warning
+    hass, current_temperature, hvac_action, expected_direction, expected_warning
 ):
     """Setpoint changes get a warmup period before the observation window."""
     entry = make_entry({"schedule": {"3": []}})
@@ -125,6 +125,7 @@ async def test_sustained_temperature_deviation_is_reported_after_warmup_and_15_m
         {
             "temperature": 17,
             "current_temperature": current_temperature,
+            "hvac_action": hvac_action,
             "min_temp": 5,
             "max_temp": 30,
         },
@@ -154,6 +155,32 @@ async def test_sustained_temperature_deviation_is_reported_after_warmup_and_15_m
     assert coordinator.data["temperature_deviation"] == (
         2.0 if expected_direction == "warm" else -2.0
     )
+
+
+@pytest.mark.asyncio
+async def test_cooling_trend_suppresses_warm_deviation_warning(hass):
+    """A room naturally cooling after a lower setpoint is not a fault."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 20, "min_temp": 5, "max_temp": 30},
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    start = datetime(2026, 12, 24, 12, 0)
+
+    await coordinator.async_update(now=start)
+    for minute, temperature in ((15, 19.8), (30, 19.6)):
+        hass.states.async_set(
+            "climate.test_room",
+            "heat",
+            {"temperature": 17, "current_temperature": temperature, "min_temp": 5, "max_temp": 30},
+        )
+        await coordinator.async_update(now=start.replace(minute=minute))
+
+    assert coordinator.data["diagnostic_warning"] is False
+    assert "kühlt" in coordinator.data["diagnostic"]
 
 
 
