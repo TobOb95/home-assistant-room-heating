@@ -302,6 +302,7 @@ async def test_recovery_clears_deviation_timer_before_next_warning(hass):
         {
             "temperature": 17,
             "current_temperature": 19,
+            "hvac_action": "heating",
             "min_temp": 5,
             "max_temp": 30,
         },
