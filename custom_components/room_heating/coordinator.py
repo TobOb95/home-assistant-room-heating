@@ -452,6 +452,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     direction,
                     float(target),
                 ):
+                    # A new target or deviation direction needs a fresh trend.
+                    self._temperature_samples.clear()
                     # Let the room react to a new effective setpoint before
                     # starting the sustained-deviation observation window.
                     self._set_deviation_state(
