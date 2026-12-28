@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7-beta.1 (HACS-Testversion)
+
+- Temperaturverlauf in beide Richtungen berücksichtigen: natürliche Abkühlung nach einer Sollwertsenkung unterdrückt voreilige Warnungen; steigende Temperatur bei zu niedrigem Sollwert und fehlender Anstieg bei Heizbedarf bleiben erkennbare Fehler.
+
 ## 1.0.6
 
 - Automatische Schulferien mit separat bearbeitbarem Ferienplan je Raum.
