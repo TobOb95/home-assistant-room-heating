@@ -142,7 +142,7 @@ async def test_sustained_temperature_deviation_is_reported_after_warmup_and_15_m
 
     await coordinator.async_update(now=start)
     assert coordinator.data["diagnostic_warning"] is False
-    assert "Aufheizzeit" in coordinator.data["diagnostic"]
+    assert "Reaktionszeit" in coordinator.data["diagnostic"]
     assert coordinator._deviation_direction == expected_direction
 
     await coordinator.async_update(now=start.replace(minute=15))
@@ -181,6 +181,32 @@ async def test_cooling_trend_suppresses_warm_deviation_warning(hass):
 
     assert coordinator.data["diagnostic_warning"] is False
     assert "kühlt" in coordinator.data["diagnostic"]
+
+
+@pytest.mark.asyncio
+async def test_warming_trend_suppresses_cold_deviation_warning(hass):
+    """A rising room temperature is progress after a higher setpoint."""
+    entry = make_entry({"schedule": {"3": []}})
+    hass.states.async_set(
+        "climate.test_room",
+        "heat",
+        {"temperature": 17, "current_temperature": 15, "min_temp": 5, "max_temp": 30},
+    )
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    start = datetime(2026, 12, 24, 12, 0)
+
+    await coordinator.async_update(now=start)
+    for minute, temperature in ((15, 15.2), (30, 15.4)):
+        hass.states.async_set(
+            "climate.test_room",
+            "heat",
+            {"temperature": 17, "current_temperature": temperature, "min_temp": 5, "max_temp": 30},
+        )
+        await coordinator.async_update(now=start.replace(minute=minute))
+
+    assert coordinator.data["diagnostic_warning"] is False
+    assert "erwärmt" in coordinator.data["diagnostic"]
 
 
 
