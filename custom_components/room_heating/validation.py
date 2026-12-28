@@ -166,18 +166,57 @@ def schedule_context(schedule, now: datetime, eco_temperature: float, vacation: 
     return ("holiday_eco" if is_holiday else "eco", now.weekday(), ended_periods, float(eco_temperature))
 
 
-def temperature_deviation_diagnostic(deviation, elapsed_minutes):
-    """Describe a sustained temperature deviation in either direction."""
+def temperature_trend_delta(samples, now, window_minutes=15):
+    """Return the temperature change over a recent window when enough samples exist."""
+    if not samples:
+        return None
+    cutoff = now - timedelta(minutes=window_minutes)
+    baseline = [
+        (sample_time, value)
+        for sample_time, value in samples
+        if sample_time <= cutoff
+    ]
+    if not baseline:
+        return None
+    baseline_time, baseline_value = max(baseline, key=lambda sample: sample[0])
+    latest_time, latest_value = max(samples, key=lambda sample: sample[0])
+    if (latest_time - baseline_time).total_seconds() < window_minutes * 60:
+        return None
+    return round(float(latest_value) - float(baseline_value), 2)
+
+
+def temperature_deviation_diagnostic(
+    deviation, elapsed_minutes, trend_delta=None, hvac_action=None
+):
+    """Describe a sustained deviation using recent temperature movement."""
     if abs(deviation) < 1.5:
         return "Keine Auffälligkeit", False
     if elapsed_minutes < 0:
-        return "Aufheizzeit nach Sollwertänderung läuft", False
+        return "Reaktionszeit nach Sollwertänderung läuft", False
     if elapsed_minutes < 15:
         return f"Temperaturabweichung wird beobachtet: {deviation:+.1f} °C", False
+
     if deviation > 0:
+        if trend_delta is not None and trend_delta <= -0.2:
+            return (
+                f"Raum kühlt in Richtung Solltemperatur ab ({trend_delta:+.1f} °C in 15 Minuten)",
+                False,
+            )
+        if (trend_delta is not None and trend_delta >= 0.2) or hvac_action == "heating":
+            return (
+                f"Raum deutlich zu warm (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
+                True,
+            )
         return (
-            f"Raum deutlich zu warm (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
-            True,
+            f"Raum liegt über Soll; natürliche Abkühlung wird beobachtet "
+            f"(Soll-Ist-Abweichung: {deviation:+.1f} °C)",
+            False,
+        )
+
+    if trend_delta is not None and trend_delta >= 0.2:
+        return (
+            f"Raum erwärmt sich in Richtung Solltemperatur ({trend_delta:+.1f} °C in 15 Minuten)",
+            False,
         )
     return (
         f"Solltemperatur wird nicht erreicht (Soll-Ist-Abweichung: {deviation:+.1f} °C)",
