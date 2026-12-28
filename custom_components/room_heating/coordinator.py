@@ -126,6 +126,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
     def _set_deviation_state(self, started, direction, target):
         """Update and persist the deviation timer only when its state changes."""
+        if started is None:
+            self._temperature_samples.clear()
         self._deviation_since = started
         self._deviation_direction = direction
         self._deviation_target = target
