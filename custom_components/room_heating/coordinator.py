@@ -52,6 +52,7 @@ from .validation import (
     deviation_observation_needs_reset,
     parse_room_temperature,
     parse_manual_temperature,
+    temperature_trend_delta,
     diagnostic_has_actionable_error,
     format_diagnostic_notification,
 )
@@ -78,6 +79,7 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self.status = "unknown"
         (self._deviation_since, self._deviation_direction, self._deviation_target) = restore_deviation_state(entry.options)
         self._last_diagnostic_warning = False
+        self._temperature_samples = []
         self._last_mobile_error = False
         self._school_holidays = []
         self._school_holidays_last_fetch = None
@@ -111,6 +113,16 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         }
         if any(self.entry.options.get(key) != value for key, value in payload.items()):
             self.update_options({**self.entry.options, **payload})
+
+    def _record_temperature_sample(self, now, temperature):
+        """Keep a short in-memory trend for the current room temperature."""
+        self._temperature_samples.append((now, temperature))
+        cutoff = now - timedelta(minutes=45)
+        self._temperature_samples = [
+            (sample_time, value)
+            for sample_time, value in self._temperature_samples
+            if sample_time >= cutoff
+        ]
 
     def _set_deviation_state(self, started, direction, target):
         """Update and persist the deviation timer only when its state changes."""
@@ -447,8 +459,10 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                     )
 
                 elapsed_minutes = (now - self._deviation_since).total_seconds() / 60
+                self._record_temperature_sample(now, current_temperature_value)
+                trend_delta = temperature_trend_delta(self._temperature_samples, now)
                 deviation_message, deviation_warning = temperature_deviation_diagnostic(
-                    deviation, elapsed_minutes
+                    deviation, elapsed_minutes, trend_delta, hvac_action
                 )
                 if deviation_warning:
                     deviation_message = (
