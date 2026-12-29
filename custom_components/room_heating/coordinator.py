@@ -58,6 +58,7 @@ from .validation import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+_STARTUP_GRACE = timedelta(minutes=5)
 
 
 class RoomHeatingCoordinator(DataUpdateCoordinator):
@@ -81,6 +82,8 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         self._last_diagnostic_warning = False
         self._temperature_samples = []
         self._last_mobile_error = False
+        self._startup_since = None
+        self._seen_available = set()
         self._school_holidays = []
         self._school_holidays_last_fetch = None
         self._school_holidays_active = False
@@ -315,8 +318,64 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             channels.append(("Alexa", self.opts.get(CONF_NOTIFY_ALEXA_ACTION) or []))
         await run_notification_channels(channels, run_channel, log_channel_error)
 
+    def _waiting_for_startup_state(self, source, value, now):
+        """Allow initially missing data to load, but report a later outage immediately."""
+        if source is None:
+            return False
+        if value not in (None, "unknown", "unavailable"):
+            self._seen_available.add(source)
+            return False
+        return (
+            source not in self._seen_available
+            and now - self._startup_since < _STARTUP_GRACE
+        )
+
+    def _device_diagnostics(self, now):
+        """Read only configured TRV sources and battery; defer initially missing data."""
+        sources = []
+        available_for_checks = []
+        startup_pending = False
+        for entity_id in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
+            state = self.hass.states.get(entity_id)
+            value = state.state if state is not None else "unavailable"
+            source = {
+                "entity_id": entity_id,
+                "state": value,
+                "name": state.attributes.get("friendly_name", entity_id)
+                if state is not None else entity_id,
+            }
+            sources.append(source)
+            if self._waiting_for_startup_state(entity_id, value, now):
+                startup_pending = True
+            else:
+                available_for_checks.append(source)
+        messages = trv_temperature_source_warnings(available_for_checks)
+
+        battery_entity = self.opts.get(CONF_BATTERY)
+        battery_state = self.hass.states.get(battery_entity) if battery_entity else None
+        battery_value = battery_state.state if battery_state is not None else None
+        battery_level = None
+        if battery_value not in (None, "unknown", "unavailable"):
+            try:
+                battery_level = float(battery_value)
+            except (TypeError, ValueError):
+                battery_level = None
+
+        if self._waiting_for_startup_state(battery_entity, battery_value, now):
+            startup_pending = True
+        else:
+            battery_message = battery_sensor_warning(battery_entity, battery_value)
+            if battery_message:
+                messages.append(battery_message)
+            elif battery_level is not None and battery_level <= 20:
+                messages.append(f"TRV-Batterie niedrig: {battery_level:.0f} %")
+
+        return sources, battery_level, messages, startup_pending
+
     async def async_update(self, now=None):
         now = now or dt_util.now()
+        if self._startup_since is None:
+            self._startup_since = now
         await self._async_refresh_school_holidays(now)
         scheduled_target, status = self.target_temperature(now)
         context = self._target_context(now)
@@ -327,50 +386,17 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
         climate_entity = self.opts[CONF_CLIMATE]
         state = self.hass.states.get(climate_entity)
 
-        if state is None or state.state in ("unknown", "unavailable"):
+        climate_value = state.state if state is not None else None
+        thermostat_pending = self._waiting_for_startup_state(climate_entity, climate_value, now)
+        trv_sensor_status, battery_level, device_messages, device_pending = self._device_diagnostics(now)
+
+        if climate_value in (None, "unknown", "unavailable"):
             # An unavailable thermostat interrupts the deviation observation period.
             self._set_deviation_state(None, None, None)
-            diagnostic, diagnostic_warning = thermostat_availability_diagnostic(
-                state.state if state is not None else None
-            )
-
-            # Keep independent TRV and battery diagnostics visible even when
-            # the room thermostat itself is unavailable.
-            trv_sensor_status = []
-            for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
-                selector_state = self.hass.states.get(selector_entity)
-                friendly_name = (
-                    selector_state.attributes.get("friendly_name", selector_entity)
-                    if selector_state is not None
-                    else selector_entity
-                )
-                trv_sensor_status.append({
-                    "entity_id": selector_entity,
-                    "state": selector_state.state if selector_state is not None else "unavailable",
-                    "name": friendly_name,
-                })
-
-            for message in trv_temperature_source_warnings(trv_sensor_status):
-                diagnostic = f"{diagnostic}; {message}"
-                diagnostic_warning = True
-
-            battery_entity = self.opts.get(CONF_BATTERY)
-            battery_state = self.hass.states.get(battery_entity) if battery_entity else None
-            battery_value = battery_state.state if battery_state is not None else None
-            battery_level = None
-            if battery_value not in (None, "unknown", "unavailable"):
-                try:
-                    battery_level = float(battery_value)
-                except (TypeError, ValueError):
-                    battery_level = None
-
-            battery_message = battery_sensor_warning(battery_entity, battery_value)
-            if battery_message:
-                diagnostic = f"{diagnostic}; {battery_message}"
-                diagnostic_warning = True
-            if battery_message is None and battery_level is not None and battery_level <= 20:
-                diagnostic = f"{diagnostic}; TRV-Batterie niedrig: {battery_level:.0f} %"
-                diagnostic_warning = True
+            messages = [] if thermostat_pending else ["Thermostat nicht verfügbar"]
+            messages.extend(device_messages)
+            diagnostic_warning = bool(messages)
+            diagnostic = "; ".join(messages) or "Anlaufzeit: Warte auf Thermostat und ausgewählte Sensoren"
 
             self.status = "unavailable"
             self.async_set_updated_data({
@@ -397,16 +423,9 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
             )
             current_target = state.attributes.get("temperature")
             current_temperature = state.attributes.get("current_temperature")
-            battery_entity = self.opts.get(CONF_BATTERY)
-            battery_state = self.hass.states.get(battery_entity) if battery_entity else None
-            battery_value = battery_state.state if battery_state is not None else None
-            battery_level = None
-            if battery_value not in (None, "unknown", "unavailable"):
-                try:
-                    battery_level = float(battery_value)
-                except (TypeError, ValueError):
-                    battery_level = None
-            battery_sensor_diagnostic = battery_sensor_warning(battery_entity, battery_value)
+            temperature_pending = self._waiting_for_startup_state(
+                (climate_entity, "current_temperature"), current_temperature, now
+            )
             heating_blocked_by = state.attributes.get("heating_blocked_by")
             hvac_action = state.attributes.get("hvac_action")
             current_temperature_value = parse_room_temperature(current_temperature)
@@ -437,10 +456,11 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
                 diagnostic_warning = diagnostic_warning or thermostat_warning
             elif current_temperature_value is None:
                 self._set_deviation_state(None, None, None)
-                diagnostic_messages.append(
-                    "Raumtemperatur des ausgewählten Thermostats nicht verfügbar oder ungültig"
-                )
-                diagnostic_warning = True
+                if not temperature_pending:
+                    diagnostic_messages.append(
+                        "Raumtemperatur des ausgewählten Thermostats nicht verfügbar oder ungültig"
+                    )
+                    diagnostic_warning = True
             elif not 5 <= current_temperature_value <= 40:
                 self._set_deviation_state(None, None, None)
                 diagnostic_messages.append("Unplausibler Raumtemperaturwert")
@@ -480,37 +500,16 @@ class RoomHeatingCoordinator(DataUpdateCoordinator):
 
             diagnostic = "; ".join(diagnostic_messages) or "Keine Auffälligkeit"
 
-            trv_sensor_status = []
-            for selector_entity in self.opts.get(CONF_TRV_SENSOR_SELECTORS, []):
-                selector_state = self.hass.states.get(selector_entity)
-                friendly_name = (
-                    selector_state.attributes.get("friendly_name", selector_entity)
-                    if selector_state is not None
-                    else selector_entity
-                )
-                selector_value = (
-                    selector_state.state
-                    if selector_state is not None
-                    else "unavailable"
-                )
-                trv_sensor_status.append({
-                    "entity_id": selector_entity,
-                    "state": selector_value,
-                    "name": friendly_name,
-                })
-            
-            for message in trv_temperature_source_warnings(trv_sensor_status):
+            for message in device_messages:
                 diagnostic = f"{diagnostic}; {message}" if diagnostic_warning else message
                 diagnostic_warning = True
 
-            if battery_sensor_diagnostic:
-                diagnostic = f"{diagnostic}; {battery_sensor_diagnostic}" if diagnostic_warning else battery_sensor_diagnostic
-                diagnostic_warning = True
-
-            if battery_sensor_diagnostic is None and battery_level is not None and battery_level <= 20:
-                battery_message = f"TRV-Batterie niedrig: {battery_level:.0f} %"
-                diagnostic = f"{diagnostic}; {battery_message}" if diagnostic_warning else battery_message
-                diagnostic_warning = True
+            if not diagnostic_warning and (device_pending or temperature_pending):
+                startup_message = "Anlaufzeit: Warte auf ausgewählte Sensordaten"
+                diagnostic = (
+                    startup_message if diagnostic == "Keine Auffälligkeit"
+                    else f"{diagnostic}; {startup_message}"
+                )
 
             if target_needs_update(self.last_target, current_target, target):
                 await self.hass.services.async_call(
