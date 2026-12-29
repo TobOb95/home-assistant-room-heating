@@ -144,6 +144,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     this._dirty = false;
     this._hass = null;
     this._groupOpenState = [false, false];
+    this._formSettingsKey = null;
   }
 
   static getConfigElement() {
@@ -163,7 +164,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
 
-    this.render();
+    this.render(true);
   }
 
   getCardSize() {
@@ -201,7 +202,7 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     return this._editingPlan === "holiday" ? this._holidaySchedule : this._schedule;
   }
 
-  render() {
+  render(liveUpdate = false) {
     const openGroups = [...this.shadowRoot.querySelectorAll("details.day-group")]
       .map((group) => group.open);
     if (openGroups.length) {
@@ -236,20 +237,31 @@ class RoomHeatingSchedulerCard extends HTMLElement {
       return;
     }
 
-    /*
-     * Nur beim ersten Rendern bzw. wenn nichts ungespeichert ist,
-     * den Zeitplan aus der HA-Entity übernehmen.
-     */
-    if (!this._dirty) {
-      this._schedule = this._cloneSchedule(
-        state.attributes?.schedule
-      );
-      this._holidaySchedule = this._cloneSchedule(
-        state.attributes?.holiday_schedule
-      );
+    const attributes = state.attributes || {};
+    const schedule = this._cloneSchedule(attributes.schedule);
+    const holidaySchedule = this._cloneSchedule(attributes.holiday_schedule);
+    const formSettingsKey = JSON.stringify([
+      schedule,
+      holidaySchedule,
+      attributes.comfort_temperature ?? 21,
+      attributes.eco_temperature ?? 17,
+      attributes.vacation_temperature ?? 16,
+    ]);
+
+    // HA sends updates for many unrelated entities. Do not detach existing
+    // form controls (especially the native time picker) on those updates.
+    // External settings changes still appear when the form is not being edited.
+    const activeElement = this.shadowRoot.activeElement;
+    const editingField = activeElement?.matches("input, select");
+    const preserveForm = liveUpdate &&
+      Boolean(this.shadowRoot.querySelector(".days")) &&
+      (this._dirty || editingField || formSettingsKey === this._formSettingsKey);
+
+    if (!preserveForm && !this._dirty) {
+      this._schedule = schedule;
+      this._holidaySchedule = holidaySchedule;
     }
 
-    const attributes = state.attributes || {};
     const climate = this._hass.states[attributes.climate_entity];
     const climateAttributes = climate?.attributes || {};
     const configuredWindowEntities = Array.isArray(this._config.window_entities)
@@ -541,16 +553,12 @@ class RoomHeatingSchedulerCard extends HTMLElement {
       </ha-card>
     `;
 
-    /*
-     * WICHTIG:
-     * Hier muss ${html} verwendet werden.
-     *
-     * Die alte Version verwendete:
-     * ${this.shadowRoot.innerHTML}
-     *
-     * Dadurch konnten die Buttons fehlen und
-     * getElementById("save") null zurückgeben.
-     */
+    if (preserveForm) {
+      this._updateLiveSections(html);
+      return;
+    }
+
+    this._formSettingsKey = formSettingsKey;
     this.shadowRoot.innerHTML = `
       <style>
 
@@ -728,6 +736,27 @@ class RoomHeatingSchedulerCard extends HTMLElement {
     `;
 
     this._bind();
+  }
+
+  _updateLiveSections(html) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+
+    // These are the non-editable portions that reflect live HA state.
+    // Keep the schedule, temperature inputs, plan selector and save button
+    // in the document so native pickers, focus and unsaved values survive.
+    let changed = false;
+    for (const selector of [".header > div:first-child", ".hero-temp", ".vacation-control"]) {
+      const current = this.shadowRoot.querySelector(selector);
+      const next = template.content.querySelector(selector);
+      if (current && next && current.outerHTML !== next.outerHTML) {
+        current.replaceWith(next);
+        changed = true;
+      }
+    }
+    if (changed) {
+      this._bind();
+    }
   }
 
   _bind() {
