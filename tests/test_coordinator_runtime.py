@@ -1,5 +1,5 @@
 """Runtime tests for the Room Heating coordinator with Home Assistant fixtures."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -62,11 +62,17 @@ def test_manual_vacation_still_uses_vacation_temperature_during_school_holidays(
 async def test_unavailable_thermostat_sets_unavailable_status(hass):
     """An unavailable source thermostat is reported without calling its service."""
     coordinator = RoomHeatingCoordinator(hass, make_entry())
-    await coordinator.async_update(now=datetime(2026, 12, 24, 12, 0))
+    start = datetime(2026, 12, 24, 12, 0)
+    await coordinator.async_update(now=start)
 
     assert coordinator.status == "unavailable"
     assert coordinator.data["status"] == "unavailable"
+    assert coordinator.data["diagnostic_warning"] is False
+    assert "Anlaufzeit" in coordinator.data["diagnostic"]
+
+    await coordinator.async_update(now=start + timedelta(minutes=5))
     assert "nicht verfügbar" in coordinator.data["diagnostic"].lower()
+    assert coordinator.data["diagnostic_warning"] is True
 
 
 @pytest.mark.asyncio
@@ -874,11 +880,16 @@ async def test_trv_and_battery_diagnostics_remain_visible_when_thermostat_unavai
             "battery_entity": "sensor.trv_battery",
         }),
     )
-    await coordinator.async_update(now=datetime(2026, 12, 24, 12, 0))
+    start = datetime(2026, 12, 24, 12, 0)
+    await coordinator.async_update(now=start)
 
     assert coordinator.data["status"] == "unavailable"
+    # A confirmed TRV source fault is actionable even during startup.
     assert coordinator.data["diagnostic_warning"] is True
     assert "TRV temperature source" in coordinator.data["diagnostic"]
+    assert "Batteriesensor nicht verfügbar" not in coordinator.data["diagnostic"]
+
+    await coordinator.async_update(now=start + timedelta(minutes=5))
     assert "Batteriesensor nicht verfügbar" in coordinator.data["diagnostic"]
 
 
@@ -950,3 +961,132 @@ async def test_recovered_trv_and_battery_warning_can_notify_again(hass, monkeypa
     assert coordinator.data["diagnostic_warning"] is True
     assert len(notifications) == 2
     assert "TRV" in notifications[-1][0]["message"]
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("thermostat_available", [False, True])
+async def test_startup_missing_entities_warn_only_if_still_missing_after_grace(
+    hass, monkeypatch, thermostat_available
+):
+    """Missing states during boot are not faults; persistent missing states notify once."""
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    if thermostat_available:
+        hass.states.async_set(
+            "climate.test_room", "heat", {"temperature": 17, "current_temperature": 17}
+        )
+    else:
+        hass.states.async_set("climate.test_room", "unavailable")
+    hass.states.async_set("select.trv_temperature_sensor", "unavailable")
+    hass.states.async_set("sensor.trv_battery", "unknown")
+    entry = make_entry({
+        "schedule": {"3": []},
+        "trv_temperature_sensor_selectors": ["select.trv_temperature_sensor"],
+        "battery_entity": "sensor.trv_battery",
+        "notify_ha_action": [{"action": "test.notify"}],
+        "notify_mobile_action": [{"action": "test.notify"}],
+        "notify_alexa_action": [{"action": "test.notify"}],
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    notifications = []
+
+    class FakeScript:
+        def __init__(self, _hass, _sequence, _name, _domain):
+            pass
+
+        async def async_run(self, variables=None, context=None):
+            notifications.append(variables["message"])
+
+    monkeypatch.setattr(coordinator_module, "Script", FakeScript)
+    start = datetime(2026, 12, 24, 12, 0)
+    for elapsed in (timedelta(), timedelta(minutes=4, seconds=59)):
+        await coordinator.async_update(now=start + elapsed)
+        assert not coordinator.data["diagnostic_warning"]
+        assert "Anlaufzeit" in coordinator.data["diagnostic"]
+        assert notifications == []
+        assert coordinator.data["trv_temperature_sources"][0]["state"] == "unavailable"
+
+    await coordinator.async_update(now=start + timedelta(minutes=5))
+    assert coordinator.data["diagnostic_warning"]
+    assert "TRV-Temperaturquellen-Status nicht verfügbar" in coordinator.data["diagnostic"]
+    assert "Batteriesensor nicht verfügbar" in coordinator.data["diagnostic"]
+    assert ("Thermostat nicht verfügbar" in coordinator.data["diagnostic"]) == (
+        not thermostat_available
+    )
+    assert len(notifications) == 3
+    await coordinator.async_update(now=start + timedelta(minutes=6))
+    assert len(notifications) == 3
+
+
+@pytest.mark.asyncio
+async def test_startup_recovery_and_later_outage_warns_immediately(hass, monkeypatch):
+    """Each entity leaves its startup grace as soon as it provides a state."""
+    import custom_components.room_heating.coordinator as coordinator_module
+
+    entry = make_entry({
+        "schedule": {"3": []},
+        "trv_temperature_sensor_selectors": ["select.trv_temperature_sensor"],
+        "battery_entity": "sensor.trv_battery",
+        "notify_ha_action": [{"action": "test.notify"}],
+    })
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    notifications = []
+
+    class FakeScript:
+        def __init__(self, _hass, _sequence, _name, _domain):
+            pass
+
+        async def async_run(self, variables=None, context=None):
+            notifications.append(variables["message"])
+
+    monkeypatch.setattr(coordinator_module, "Script", FakeScript)
+    start = datetime(2026, 12, 24, 12, 0)
+    await coordinator.async_update(now=start)
+    assert not coordinator.data["diagnostic_warning"]
+
+    hass.states.async_set(
+        "climate.test_room", "heat", {"temperature": 17, "current_temperature": 17}
+    )
+    hass.states.async_set("select.trv_temperature_sensor", "external")
+    hass.states.async_set("sensor.trv_battery", "65")
+    await coordinator.async_update(now=start + timedelta(minutes=1))
+    assert coordinator.data["diagnostic"] == "Keine Auffälligkeit"
+    assert notifications == []
+
+    # Loss of previously available sensors is not hidden by the grace period.
+    hass.states.async_set("select.trv_temperature_sensor", "unavailable")
+    hass.states.async_set("sensor.trv_battery", "unknown")
+    await coordinator.async_update(now=start + timedelta(minutes=2))
+    assert coordinator.data["diagnostic_warning"]
+    assert "TRV-Temperaturquellen-Status nicht verfügbar" in coordinator.data["diagnostic"]
+    assert "Batteriesensor nicht verfügbar" in coordinator.data["diagnostic"]
+    assert len(notifications) == 1
+
+    # Both recover, and a later thermostat outage has its own warning edge.
+    hass.states.async_set("select.trv_temperature_sensor", "external")
+    hass.states.async_set("sensor.trv_battery", "65")
+    await coordinator.async_update(now=start + timedelta(minutes=3))
+    assert not coordinator.data["diagnostic_warning"]
+    hass.states.async_set("climate.test_room", "unavailable")
+    await coordinator.async_update(now=start + timedelta(minutes=4))
+    assert coordinator.data["diagnostic_warning"]
+    assert "Thermostat nicht verfügbar" in coordinator.data["diagnostic"]
+    assert len(notifications) == 2
+
+
+@pytest.mark.asyncio
+async def test_missing_current_temperature_during_startup(hass):
+    """A climate entity may be present before its temperature attribute is loaded."""
+    hass.states.async_set("climate.test_room", "heat", {"temperature": 17})
+    entry = make_entry({"schedule": {"3": []}})
+    coordinator = RoomHeatingCoordinator(hass, entry)
+    coordinator.update_options = lambda options: setattr(entry, "options", options)
+    start = datetime(2026, 12, 24, 12, 0)
+    await coordinator.async_update(now=start)
+    assert not coordinator.data["diagnostic_warning"]
+    assert "Anlaufzeit" in coordinator.data["diagnostic"]
+
+    await coordinator.async_update(now=start + timedelta(minutes=5))
+    assert coordinator.data["diagnostic_warning"]
+    assert "Raumtemperatur des ausgewählten Thermostats nicht verfügbar" in coordinator.data["diagnostic"]
