@@ -390,7 +390,7 @@ class TemperatureDeviationDiagnosticTests(unittest.TestCase):
         self.assertFalse(warning)
 
     def test_warns_when_room_is_too_warm(self):
-        message, warning = temperature_deviation_diagnostic(2.0, 15)
+        message, warning = temperature_deviation_diagnostic(2.0, 15, trend_delta=0.2)
         self.assertIn("zu warm", message)
         self.assertTrue(warning)
 

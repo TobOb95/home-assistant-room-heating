@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.7-beta.2 (HACS-Testversion)
+
+- Uhrzeitfenster in Wochen- und Ferienplan bleiben bei Home-Assistant-Statusaktualisierungen offen. Ungespeicherte Eingaben bleiben erhalten, während die Heizungswerte weiter aktualisiert werden.
+- Fünf Minuten Anlaufzeit für anfangs noch nicht verfügbare Thermostate und ausgewählte Sensoren. Sobald eine Entität verfügbar war, wird ein späterer Ausfall sofort gemeldet. Weiterhin fehlende Entitäten lösen nach der Anlaufzeit eine Warnung aus; bestätigte Störungen und niedrige Batteriestände werden nicht verzögert.
+- Regressionstests für die Kartenaktualisierung und Verfügbarkeitsmeldungen ergänzt.
+
+## 1.0.7-beta.1 (HACS-Testversion)
+
+- Temperaturverlauf in beide Richtungen berücksichtigen: natürliche Abkühlung nach einer Sollwertsenkung unterdrückt voreilige Warnungen; steigende Temperatur bei zu niedrigem Sollwert und fehlender Anstieg bei Heizbedarf bleiben erkennbare Fehler.
+
 ## 1.0.6
 
 - Automatische Schulferien mit separat bearbeitbarem Ferienplan je Raum.
